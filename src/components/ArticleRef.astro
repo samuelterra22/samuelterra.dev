@@ -1,0 +1,15 @@
+---
+// Link interno para outro artigo, seguro para agendamento: se o destino ainda não está no ar
+// (rascunho ou pubDate no futuro), o texto aparece sem link; no dia em que o destino sai,
+// a reconstrução diária transforma o texto em link sozinha. Uso no MDX:
+// <ArticleRef slug="whatsapp-webhook-idempotency">idempotência no webhook</ArticleRef>
+import { getArticles, articleHref } from '@lib/content';
+
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+const published = (await getArticles()).some((a) => a.id === slug);
+---
+
+{published ? <a href={articleHref(slug)}><slot /></a> : <slot />}
