@@ -54,7 +54,7 @@ Fica no modelo de pull request (`.github/pull_request_template.md`) e é marcado
 - Dados estruturados: `Person` com formação, áreas e perfis (Lattes, ORCID, Google Scholar, LinkedIn, GitHub), `WebSite`, `TechArticle` com data, idioma e autor, `BreadcrumbList` em tudo.
 - Imagem de compartilhamento 1200x630 gerada para cada artigo; capa 16:9 em cada card.
 - Páginas de tema e nível só existem quando têm leitura publicada, para não haver página rasa.
-- Cache longo para arquivos com hash e fontes (`public/_headers`).
+- Cache longo para arquivos com hash e fontes (`vercel.json`).
 - Autoria visível: linha "Por Samuel Terra Vieira" com foto no topo de cada artigo e quadro do autor no fim, os dois com link para `/about` (`rel="author"`). No JSON-LD, o autor vai completo em cada artigo (nome, `/about` e perfis externos), como o Google recomenda.
 - `lastmod` no sitemap a partir de `updatedDate` ou `pubDate`; para atualizar um artigo, mude o texto e preencha `updatedDate`.
 - Título de aba: o do artigo sozinho quando passa de 45 caracteres, para o Google não cortar.
@@ -65,10 +65,9 @@ Fica no modelo de pull request (`.github/pull_request_template.md`) e é marcado
 | Onde | O que fazer | Para quê |
 | --- | --- | --- |
 | GitHub, Settings, Rules | Regra na `master` exigindo o check `gate` e bloqueando push direto e force push | O check verde vira obrigatório, não só recomendado |
-| Google Search Console | Propriedade de domínio `samuelterra.dev` (verificação por DNS no Cloudflare); enviar `sitemap-index.xml` | Indexação, erros de rastreio e Core Web Vitals reais |
+| Google Search Console | Propriedade de domínio `samuelterra.dev` (verificação por registro DNS); enviar `sitemap-index.xml` | Indexação, erros de rastreio e Core Web Vitals reais |
 | Bing Webmaster Tools | Importar o site do Search Console e enviar o sitemap | Bing, DuckDuckGo, Yahoo e o ChatGPT search, que usa o índice do Bing |
-| Cloudflare, Caching, Configuration | Ligar Crawler Hints | Avisa Bing, Yandex e outros pelo IndexNow sempre que uma página muda |
-| Cloudflare, Speed | Brotli ligado, HTTP/3 ligado, Rocket Loader desligado | Compressão e conexão mais rápidas; o Rocket Loader mexe no JavaScript e piora o INP |
+| Bing Webmaster Tools, IndexNow | Depois de publicar, enviar a URL nova pela ferramenta de envio de URL | O site está na Vercel, que não tem o aviso automático do IndexNow; o envio manual cobre Bing, DuckDuckGo e Yandex |
 | LinkedIn, GitHub, Lattes, ORCID, Scholar | Pôr `samuelterra.dev` no campo de site de cada perfil | Liga os perfis ao site; o Google usa isso para reconhecer o autor |
 
 ## Links internos
