@@ -139,6 +139,9 @@ for (const f of walk(DIST)) {
 }
 
 // ---------- 3. Conteúdo publicado ----------
+const published = walk(join(CONTENT, 'articles')).filter(
+  (f) => f.endsWith('.mdx') && !f.split('/').pop().startsWith('_') && !/^draft:\s*true/m.test(readFileSync(f, 'utf8')),
+);
 const marks = [
   [/[—–]/, 'travessão'],
   [/…/, 'reticências em um caractere'],
@@ -158,6 +161,9 @@ for (const file of walk(CONTENT).filter((f) => f.endsWith('.mdx') && !f.split('/
     for (const piece of ['**Em uma frase.**', '<ForBeginners>', '<PlainWords', '## O que eu faria diferente', '## Para estudar mais'])
       if (!text.includes(piece)) err(where, `falta ${piece}`);
     if (/\{\/\*\s*confirmar:/.test(text)) err(where, 'ainda tem comentário "confirmar:" pendente');
+    // Link interno no corpo: com dois ou mais artigos no ar, todo artigo aponta para pelo menos um outro.
+    if (published.length >= 2 && !/\]\(\/articles\/[^)]+\)/.test(body))
+      err(where, 'nenhum link para outro artigo do site no corpo (ver docs/quality.md, Links internos)');
     const words = body.split(/\s+/).filter(Boolean).length;
     if (words < 1000) warn(where, `${words} palavras (o formato pede 1.200 a 3.000)`);
   }

@@ -33,7 +33,8 @@ No conteúdo publicado (fora de `draft: true`):
 
 - nenhuma marca de texto de máquina: travessão, reticências em um caractere, aspas curvas, espaço invisível, emoji;
 - artigo com `**Em uma frase.**`, `<ForBeginners>`, pelo menos um `<PlainWords>`, `## O que eu faria diferente` e `## Para estudar mais`;
-- nenhum comentário `{/* confirmar: ... */}` pendente.
+- nenhum comentário `{/* confirmar: ... */}` pendente;
+- com dois ou mais artigos no ar, todo artigo tem no corpo pelo menos um link para outro artigo do site.
 
 Avisos (title acima de 70 caracteres, artigo abaixo de 1.000 palavras, HTML acima de 150 KB) aparecem no log, mas não barram.
 
@@ -44,7 +45,7 @@ Fica no modelo de pull request (`.github/pull_request_template.md`) e é marcado
 1. Texto revisado contra `docs/voice.md`: lido em voz alta, número com unidade, nenhuma frase que serviria para qualquer assunto.
 2. Título com a palavra que a pessoa digitaria no Google; descrição que convida ao clique.
 3. Página conferida no celular (390px) e no desktop, nos dois temas.
-4. Artigo com capa, imagens com texto alternativo que descreve o conteúdo e links para as fontes citadas.
+4. Artigo com capa, imagens com texto alternativo que descreve o conteúdo, links para as fontes citadas e links para outros artigos do site; artigos antigos do mesmo tema revisados para apontar para o novo.
 5. Depois do merge: pedir indexação da URL no Google Search Console e no Bing Webmaster Tools, e publicar o post no LinkedIn com o link.
 
 ## O que o site já faz pela indexação
@@ -69,6 +70,15 @@ Fica no modelo de pull request (`.github/pull_request_template.md`) e é marcado
 | Cloudflare, Caching, Configuration | Ligar Crawler Hints | Avisa Bing, Yandex e outros pelo IndexNow sempre que uma página muda |
 | Cloudflare, Speed | Brotli ligado, HTTP/3 ligado, Rocket Loader desligado | Compressão e conexão mais rápidas; o Rocket Loader mexe no JavaScript e piora o INP |
 | LinkedIn, GitHub, Lattes, ORCID, Scholar | Pôr `samuelterra.dev` no campo de site de cada perfil | Liga os perfis ao site; o Google usa isso para reconhecer o autor |
+
+## Links internos
+
+Cada artigo é uma porta para os outros. Quem chega pelo Google lendo um texto deve ter motivo para ler o próximo, e o Google entende melhor o assunto de um site cujas páginas se apontam entre si.
+
+- No corpo, todo artigo aponta para pelo menos um outro artigo do site, no ponto em que o assunto aparece, com o texto do link dizendo o que a pessoa vai encontrar ("como tratar idempotência no webhook"), nunca "clique aqui". O gate barra artigo sem nenhum link interno quando há dois ou mais no ar.
+- Ao publicar um artigo novo, revise os artigos antigos do mesmo tema e acrescente o link para o novo onde ele ajuda. Isso vale tanto quanto escrever o artigo novo, e entra no mesmo pull request.
+- O fim de cada artigo já mostra "Leia também" (até três leituras do mesmo tema) e "Próximo na fila" sozinho; eles não substituem o link no corpo.
+- Cada artigo traz "Como citar este artigo", com a referência pronta em ABNT e APA, para quem quiser usar o texto num trabalho acadêmico ou documentação de projeto.
 
 ## Autoridade
 

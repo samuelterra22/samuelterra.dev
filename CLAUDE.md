@@ -27,6 +27,7 @@ Antes de qualquer coisa, leia o que o pedido exige:
 - Nunca crie, edite ou apague um arquivo de conteúdo em `src/content` sem pedido explícito. Artigo novo só pelo skill `new-article`.
 - O formato fixo de artigo está em `src/content/articles/_template.mdx`; `<ForBeginners>` e `<PlainWords>` são obrigatórios nos artigos, opcionais nas notas.
 - Nível (`beginner`, `intermediate`, `advanced`) e tema são obrigatórios em tudo que é leitura.
+- Todo artigo aponta no corpo para outros artigos do site, e todo artigo novo é linkado pelos antigos do mesmo tema (`docs/quality.md`, Links internos).
 
 ## Qualidade
 
