@@ -101,3 +101,11 @@ Versão 3, de 2026-12-18: a identidade passou a ser escura e técnica (linha "En
 - LinkedIn: artigo com as mesmas imagens do site (capa e figuras), post em texto puro sem emoji, 3 a 5 hashtags.
 - Instagram (@samuelterrav): capas 4:5 e 9:16 no mesmo fundo escuro, com o título em `display-lg`.
 - Documentos e slides: tema claro, mesmas famílias e cores de texto.
+
+## Capas de artigo
+
+- Todo artigo, nota e trilha tem capa 16:9. Duas origens: a capa feita à mão (campo `cover`, arquivo em `src/assets/covers`) para os artigos principais, e a capa automática gerada na build em `/covers/<tipo>/<slug>.png` para o resto.
+- A automática segue a linha v3: fundo `paper` com grade fina, brilho `signal` no canto, rótulo do tipo e do tema em mono, título em Inter 800 e, à direita, o desenho de traço do tema (rede para IA, camadas para Laravel, núcleo e bordas para arquitetura, rack para infra, escada para carreira, chip para hardware, gráfico para academia). O desenho é fixo por tema, para o leitor reconhecer o assunto antes de ler.
+- A capa aparece no card da Home, no destaque e na miniatura da fila de Artigos. No topo do artigo só entra a capa feita à mão, porque a automática repete o título.
+- A capa feita à mão usa as mesmas cores e fontes, sem foto de banco e sem ilustração gerada por IA: código, diagrama ou número reais do artigo.
+

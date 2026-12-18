@@ -28,11 +28,11 @@ Você fornece: nível, minutos de leitura, data de publicação (ISO) e a lista 
 
 ## ArticleCard
 
-Item de leitura em duas formas. `card`: capa 16:9 quando o artigo tem `cover`, rótulo do tema com os minutos em `label` `signal-text`, título em `display-sm`, frase-resumo em `caption` e data com nível em `meta`, sobre `paper-raised` com borda `hairline` e `radius-lg`. `row`: a mesma informação sem imagem, separada por `hairline-soft`.
+Item de leitura em duas formas. `card`: capa 16:9 quando o artigo tem `cover`, rótulo do tema com os minutos em `label` `signal-text`, título em `display-sm`, frase-resumo em `caption` e data com nível em `meta`, sobre `paper-raised` com borda `hairline` e `radius-lg`. `row`: a mesma informação com a miniatura da capa à direita, separada por `hairline-soft`.
 
 - Home: grade de três `card` (uma coluna no celular, duas no tablet). Página Artigos: o mais recente em `card` e a fila em `row`. Páginas de tema e nível: só `row`.
 - O título é o único link; a área do card inteiro é clicável pelo pseudoelemento do link, sem aninhar links.
-- Sem capa, o card fica só com o texto; nunca invente imagem.
+- Sem capa feita à mão, o card usa a capa automática de `/covers` (ver `docs/brand.md`, Capas de artigo). Na forma `row`, a capa vira miniatura à direita.
 - Rascunho (`draft: true`) nunca entra na lista.
 
 ## ProjectCard
