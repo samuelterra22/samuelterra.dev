@@ -1,101 +1,111 @@
 Marca pessoal de Samuel Terra Vieira, engenheiro de software e mestre em Ciência da Computação. Vale para o site samuelterra.dev e sua seção Artigos, para posts e carrosséis no LinkedIn, para o Instagram, para documentos (currículo, material de aula, pesquisa) e para slides. É a marca da pessoa; a Volpa é a marca da empresa e tem sistema próprio, separado.
 
+Versão 3, de 2026-12-18: a identidade passou a ser escura e técnica (linha "Engenharia escura"), com verde-água para ação e laranja para projetos. Substitui a versão de outubro (papel claro, serifa e verde-terra). Fonte da verdade: o artefato "Samuel Terra Vieira" no Claude; os valores estão em `src/styles/tokens.css`.
+
 ## Princípios
 
-- Sóbrio, técnico e didático: uma página que se lê como um bom livro técnico, com título em serifa, texto em sans e número em mono.
-- Cinza quase sempre. Há um único sinal de cor, o `signal` verde-terra, e ele ocupa menos de 1% de qualquer peça.
+- Técnico e direto: a página se lê como a documentação de um bom projeto. Código, diagrama e número aparecem logo, sem rodeio.
+- Fundo escuro por padrão. Duas cores com papéis fixos: `signal` (verde-água) para ação e leitura, `warm` (laranja) para projetos e destaques. O resto é cinza.
 - Bordas, não sombras. Profundidade vem de `hairline` e de `paper-raised`, nunca de sombra ou gradiente.
-- O mesmo texto serve a quem domina e a quem está começando: as camadas `ForBeginners` e `PlainWords` existem por isso.
+- Celular primeiro. Cada tela é desenhada em 390px antes do desktop; tudo que se toca tem 44px ou mais.
 - Nada parece feito por máquina: sem ilustração genérica, sem foto de banco, sem frase mecânica.
 
 ## Conteúdo
 
 - Escreva em português do Brasil, com "eu" quando é experiência de Samuel e "você" quando é instrução. Nunca "nós" para falar dele.
-- Títulos em caixa de frase ("O que eu faria diferente"), nunca em Title Case. Rótulos curtos em caixa alta ficam só no estilo `label`.
-- Números sempre com unidade: "6 GB de VRAM", "9 min", "99,5%". Datas no formato AAAA-MM-DD em metadados e por extenso no corpo ("3 de novembro de 2026").
+- Títulos em caixa de frase ("Como ficou a arquitetura"), nunca em Title Case. Caixa alta só no estilo `label`.
+- Números sempre com unidade: "8 segundos", "6 min", "44px". Datas no formato AAAA-MM-DD em metadados e por extenso no corpo.
 - Sem travessão longo na prosa, sem emoji, sem exclamação, sem paralelismo de três itens por reflexo. Parágrafos de até três frases. Exemplo concreto antes da abstração.
-- Todo artigo abre com a frase-resumo no estilo `lead`, precedida de "Em uma frase." em `body-strong`. Exemplo real: "Em uma frase. O modo worker tira o custo de bootstrap de cada requisição e cobra em estado compartilhado."
-- Todo artigo tem a seção "O que eu faria diferente". É a parte que diz que foi alguém que fez, não alguém que leu.
-- O nome é sempre "Samuel Terra Vieira", completo, em assinatura, autoria e cabeçalho. Onde não cabe, use o domínio "samuelterra.dev" em `meta` ou as iniciais "STV" em `display`.
+- Todo artigo abre com a frase-resumo no estilo `lead`, logo abaixo do título.
+- Todo artigo traz pelo menos um caso real (algo que Samuel implementou ou viu em produção), um trecho de código ou um diagrama, e termina com uma pergunta para quem lê.
+- O nome completo "Samuel Terra Vieira" aparece no topo da Home, na página Sobre, na autoria do artigo e em documentos. No cabeçalho do site a assinatura é o domínio `samuelterra.dev` em mono.
 - Revise cada texto antes de publicar para tirar vício de IA: frase genérica, redundância, tom robótico. É regra, não sugestão.
 - O que não entra: vida pessoal, nome de cliente sem autorização, valor de contrato, dado de sistema de terceiro, regionalismo.
 
 ## Cor
 
-- Use `paper` como fundo de tudo e `ink` como tinta de tudo. O tema segue `prefers-color-scheme`; o botão do rodapé troca o atributo `data-theme` em `html` e grava a escolha.
-- Use `paper-raised` com borda `hairline` de 1px para card, caixa, cabeçalho fixo e sumário. Nunca sombra.
-- Use `paper-sunken` para bloco de código e código inline; o texto do código é `ink`, a linha destacada é `signal-tint`.
-- Use `signal` só como marca: a bolinha preenchida do nível, o sublinhado do link ao passar o mouse e o anel de foco. Ele nunca é fundo, nunca é texto pequeno no claro e nunca vira botão.
-- Use `signal-text` para link no corpo e para o rótulo da caixa `ForBeginners`. No escuro ele é o próprio `signal`.
-- Use `signal-tint` só na seleção de texto e na linha destacada de código.
-- Use `ink-muted` para metadado, legenda, rótulo, bolinha vazia do nível e tagline. Nunca para o corpo do texto.
-- Anel de foco: 2px sólidos em `signal`, deslocado 2px da borda, em todo elemento focável. É o único traço de 2px.
-- Não existe verde de sucesso nem vermelho de erro. O site não tem formulário além do de busca e do de contato, e os dois mostram estado com texto.
+- `paper` é o fundo de tudo; `ink` para títulos, `ink-body` para o corpo do artigo, `ink-muted` para metadado, data e legenda.
+- `paper-raised` com borda `hairline` de 1px para card de artigo e caixas; `paper-sunken` para o campo de busca e o sumário.
+- `signal` é a cor de ação: botão principal (texto em `on-signal`), chip de filtro ativo, nível preenchido, barra de progresso de leitura, anel de foco e o ".dev" da assinatura. `signal-text` para links no corpo. `signal-tint` para fundo de bloco de código e de chip ativo.
+- `warm` é a segunda cor: rótulo de projeto e de palestra, quadro "Regra prática", botão "Seguir no LinkedIn". Fundo `warm-tint` com borda `warm-line` e texto em `warm-text`. Nunca coloque um botão `signal` e um botão `warm` lado a lado como se fossem equivalentes: um é o principal da tela.
+- `danger` (vermelho) aparece só em diagramas, para o caminho que falha antes da correção. O site não tem estado de erro.
+- Anel de foco: 2px sólidos em `signal`, deslocado 2px. É o único traço de 2px.
+- Tema: escuro por padrão, para todo mundo. O tema claro existe para documentos, impressão e para quem escolher no botão do rodapé, que grava a escolha em `localStorage`.
 
 ## Tipografia
 
-- Uma superfamília, a Source, em três papéis: `display` (Source Serif 4) para títulos e o nome; `sans` (Source Sans 3) para todo texto corrido; `mono` (Source Code Pro) para metadado, data, rótulo e código.
-- As fontes são variáveis e vêm nos arquivos de `fonts/` (licença OFL). No site elas são servidas do próprio domínio pela Fonts API do Astro 6 com o provedor Fontsource, pacotes `@fontsource-variable/source-serif-4`, `source-sans-3` e `source-code-pro`. Em documento, Canva e slides, instale as mesmas; nunca substitua por Georgia, Inter ou Arial numa peça publicada.
-- Source Serif 4 tem eixo óptico: títulos usam opsz 60 (`display-xl`, `display-lg`), seções 36 e 24, e o `font-optical-sizing: auto` cuida do resto. Peso 400 nos títulos; 600 só em `body-strong`.
-- Hierarquia do artigo: `display-lg` no h1, `display-md` no h2, `display-sm` no h3, `lead` na frase-resumo, `body` no corpo, `meta` na barra de metadados, `caption` nas legendas. Não pule níveis.
-- Coluna de leitura de `measure` (68 caracteres). No celular o corpo desce para 17px e o `display-lg` para 36px; o resto fica.
-- Código com ligaduras desligadas (`font-variant-ligatures: none`), para o aluno ler o caractere que vai digitar.
+- Duas famílias: Inter (`display` e `sans`) para títulos e texto, JetBrains Mono (`mono`) para metadado, rótulo, código e a assinatura. Licença OFL. No site, os arquivos variáveis WOFF2 ficam em `public/fonts` e são declarados em `tokens.css`; a imagem de compartilhamento usa os WOFF estáticos de `src/assets/fonts`.
+- Títulos pesados (800 no h1, 700 no h2) com espaçamento negativo; corpo em 400.
+- Hierarquia do artigo: `display-lg` no h1, `display-md` no h2, `display-sm` em cards, `lead` na frase-resumo, `body` no corpo, `meta` em datas e legendas, `code` nos blocos.
+- No celular: h1 de 30px a 34px, h2 24px, corpo 18px, código 13px. Nenhum texto abaixo de 11px.
+- Código com ligaduras desligadas (`font-variant-ligatures: none`), para quem lê digitar o caractere certo.
 
 ## Espaço, bordas e raios
 
-- Escala de 4px: use só os tokens de `space-1` a `space-24`, cada um com o uso que a nota diz.
-- Toda borda tem `hairline-width` (1px) na cor `hairline`. Divisor entre seções é uma linha `hairline` de largura total, não um espaço maior.
-- `radius-sm` em código inline e chips, `radius-md` (6px) em card, caixa, bloco de código, botão e figura, `radius-pill` nos chips de filtro. Cantos discretos: nada de 12px ou mais.
-- Gutter lateral de `space-4` no celular e `space-8` no desktop. A página nunca rola na horizontal.
+- Escala de 4px: use só os tokens de `space-1` a `space-24`.
+- Toda borda tem 1px na cor `hairline`; divisor de lista usa `hairline-soft`.
+- `radius-md` (10px) em botão e campo, `radius-lg` (14px) em card e quadro, `radius-xl` (16px) em capa e figura grande, `radius-pill` em chip de filtro.
+- Margem lateral `gutter`: 20px no celular e 32px a partir de 640px. A página nunca rola na horizontal; só bloco de código e linha de chips rolam para o lado, com indicação.
 
-## Nível
+## Celular e usabilidade
 
-- Todo artigo, nota e trilha tem um nível: iniciante, intermediário ou avançado. Mostre com três bolinhas, as preenchidas em `signal` e as vazias em `ink-muted` com traço de 1,25px, seguidas do rótulo por extenso em `meta`: ●○○ iniciante, ●●○ intermediário, ●●● avançado.
-- As bolinhas são decorativas; o rótulo é o que vale sem cor e para o leitor de tela. Nunca mostre as bolinhas sem o rótulo.
+- Menu sempre visível no topo (Artigos, Projetos, Pesquisa, Sobre), sem menu escondido: com quatro itens, mostrar é mais rápido que procurar.
+- Botões principais ocupam a largura toda no celular. Alvo de toque mínimo `touch-target` (44px).
+- Artigo no celular: barra de progresso de leitura no topo (só CSS), link "Artigos" para voltar, sumário recolhível acima do texto, código com rolagem lateral, botões "LinkedIn" e "Voltar ao topo" e o card "Próximo na fila" no fim. "Copiar link" e figura ampliada ao toque dependem de JavaScript e ficam para quando a regra de JS do site for revista.
+- Lista de artigos: busca no topo, chips de tema que deslizam, contagem "publicados · em preparação" sempre visível.
+- Feedback imediato: "Copiar" vira "Copiado" por 2 segundos; o filtro ativo muda de cor na hora.
+
+## Indexação
+
+- Páginas estáticas (Astro), legíveis sem JavaScript; sitemap.xml, robots.txt e RSS gerados no build.
+- Cada página com title e description próprios e URL canônica; cada artigo com imagem de compartilhamento 1200×630 e dados estruturados Article e BreadcrumbList; a página Sobre com Person e os perfis Lattes, ORCID, Google Scholar, LinkedIn e GitHub em sameAs.
+- Imagem com texto alternativo, largura e altura definidas e formato moderno. Meta de Core Web Vitals verdes no celular.
 
 ## Marca
 
-- Não há símbolo. A marca é o nome "Samuel Terra Vieira" em `display` regular, em `ink`, com o eixo óptico em 60. O arquivo `signature-light.svg` traz o nome já em caminhos, para uso onde a fonte não carrega (imagem de e-mail, PDF sem fonte, cabeçalho de vídeo).
-- Em quadrado (avatar das redes, imagem de perfil) use `initials-light.svg` ou `initials-dark.svg`: "STV" em `display` sobre `paper`. O favicon é `favicon.svg`, só o "S", sobre `paper` escuro, para ler em qualquer aba.
-- Em espaço estreito (cabeçalho no celular, rodapé de capa) use o domínio "samuelterra.dev" em `meta`.
+- No cabeçalho do site: `samuelterra.dev` em `wordmark` (mono), com ".dev" em `signal`.
+- Em capa, Home, Sobre e documento: "Samuel Terra Vieira" em `display-xl`.
+- Em quadrado (avatar, autoria): as iniciais "STV" em mono, `signal` sobre `paper-raised`, círculo com borda `hairline`.
+- Os SVG de marca (assinatura, iniciais, favicon "st.") estão em `src/assets/brand`, com o texto já em caminhos.
 - Nunca ponha a assinatura ao lado de uma marca da Volpa na mesma peça. Onde as duas precisam aparecer, a Volpa entra em texto corrido.
 
 ## Imagens e figuras
 
-- Sem foto de banco de imagens e sem ilustração genérica de IA. Figura técnica é diagrama desenhado em SVG com `ink`, `ink-muted`, `hairline` e, quando precisa de destaque, um único `signal`.
-- A foto de Samuel entra na página Sobre, no currículo e, se ele quiser, no avatar das redes, sempre a mesma, com canto `radius-md`.
-- Sem textura de fundo. O respiro é o espaço em branco e a linha `hairline`.
-- Imagem de compartilhamento (1200×630) gerada por artigo a partir de `og-1200x630.svg`: rótulo em `label`, título em `display`, frase-resumo em `sans`, uma linha `hairline`, nível e metadados em `meta`, o nome em `display` embaixo. Só o tema claro, sempre.
+- Sem foto de banco e sem ilustração genérica de IA. Figura técnica é diagrama desenhado em SVG ou PNG 2x, no fundo `paper`, com caixas `paper-raised`, texto em Inter e cores `signal`, `warm` e, para o caminho que falha, `danger`.
+- Toda figura tem título curto dentro dela, legenda em `meta` fora dela ("Figura 1. ...") e "samuelterra.dev" no canto inferior direito.
+- Capa de artigo 1920×1080: rótulo em `label`, título em `display-xl`, uma ilustração técnica à direita (fluxo, código, chat), autoria embaixo.
+- A foto de Samuel entra na página Sobre e no currículo, sempre a mesma.
 
 ## Iconografia
 
-- Ícones da biblioteca Lucide, em SVG inline, traço de 1,5px, 20px no texto e 16px em metadados, cor `ink-muted` (ou `ink` quando é ação). Nunca ícone preenchido, nunca emoji no lugar de ícone.
+- Ícones Lucide em SVG inline, traço de 1,5px, 18px a 20px, cor `ink-muted` (ou `ink` quando é ação). Nunca ícone preenchido, nunca emoji no lugar de ícone.
 - Ícones com significado sozinho ganham `aria-label`; os decorativos ganham `aria-hidden`.
-- Escolha feita neste sistema por falta de biblioteca anterior; troque só por outra com a mesma regra de traço.
 
 ## Movimento
 
-- Transição de 150ms em cor e borda ao passar o mouse; nada se move de lugar. Caixas recolhidas abrem sem animação.
-- Com `prefers-reduced-motion`, nenhuma transição.
+- Transição de 150ms em cor e borda; nada se move de lugar. Com `prefers-reduced-motion`, nenhuma transição.
 
 ## Componentes
 
-- `Level`: as bolinhas com rótulo. Use dentro de `MetaBar`, `ArticleCard` e `PostCover`.
-- `MetaBar`: a linha de metadados em `meta` abaixo do título e no rodapé do artigo.
-- `ArticleCard`: item de lista da página Artigos e da Home. É lista, não grade: artigo se escolhe pelo título.
-- `ForBeginners`: a caixa de abertura para quem está começando. Uma por artigo, antes do primeiro h2.
-- `PlainWords`: a caixa recolhida "Em palavras simples" dentro do corpo, um termo por caixa, `details` nativo.
-- `CodeBlock`: bloco de código com nome do arquivo, linguagem e botão de copiar.
-- `Button`: botão primário (`ink` sobre `paper`), secundário (contorno `hairline`) e link de texto em `signal-text`.
-- `PostCover`: capas 1:1, 4:5 e 9:16 para LinkedIn e Instagram.
-- `DocumentHeader`: cabeçalho de currículo, material de aula e pesquisa.
-- `EmailSignature`: assinatura de e-mail em HTML.
+- `Level`: as bolinhas com rótulo (●○○ iniciante, ●●○ intermediário, ●●● avançado), preenchidas em `signal`. Nunca sem o rótulo.
+- `MetaBar`: data, tempo de leitura e nível em `meta`.
+- `ArticleCard`: card com capa 16:9, rótulo do tema, título e data. Na Home em grade de três; na página Artigos o mais recente em destaque e a fila em lista.
+- `ForBeginners` e `PlainWords`: caixas para quem está começando, mantidas da versão 2.
+- `CodeBlock`: nome do arquivo, botão "Copiar" de 44px e rolagem lateral no celular.
+- `Button`: principal (`signal` com `on-signal`), secundário (contorno `hairline`), destaque (`warm`, só para seguir e assinar).
+- `PostCover`, `DocumentHeader`, `EmailSignature`: mantidos da versão 2 até serem redesenhados neste padrão.
 
 ## Por canal
 
-- Site: Astro 6 com Tailwind v4; os tokens entram em `tokens.css` como `--paper`, `--ink`, `--signal`, `--space-4`, `--font-display` e são expostos ao Tailwind no bloco `@theme`. Nada de valor solto em CSS de componente.
-- LinkedIn: post em texto puro (sem markdown, sem emoji), capa 1:1 de `PostCover` quando o artigo tem imagem, carrossel em PDF 1:1 com uma ideia por página, a última com o nome e o endereço do artigo.
-- Instagram (@samuelterrav): capa 4:5 no feed, 9:16 em reel e story; a gravação de tela leva a barra de metadados em `meta` no rodapé.
-- Documentos (currículo, material de aula, pesquisa): `DocumentHeader` no topo, corpo em `body-sm`, títulos em `display-md` e `display-sm`, números em `mono`, uma linha `hairline` entre seções. A4, margens de 20mm, PDF com as fontes embutidas.
-- Slides (aula, workshop): fundo `paper`, título em `display-lg`, texto em `body`, código em `CodeBlock`, uma ideia por slide; o nome só na capa e no fim.
-- E-mail: `EmailSignature`; corpo de e-mail em texto puro.
+- Site: Astro com Tailwind v4; os tokens entram em `tokens.css` e no bloco `@theme`. Nada de valor solto em CSS de componente.
+- LinkedIn: artigo com as mesmas imagens do site (capa e figuras), post em texto puro sem emoji, 3 a 5 hashtags.
+- Instagram (@samuelterrav): capas 4:5 e 9:16 no mesmo fundo escuro, com o título em `display-lg`.
+- Documentos e slides: tema claro, mesmas famílias e cores de texto.
+
+## Capas de artigo
+
+- Todo artigo, nota e trilha tem capa 16:9. Duas origens: a capa feita à mão (campo `cover`, arquivo em `src/assets/covers`) para os artigos principais, e a capa automática gerada na build em `/covers/<tipo>/<slug>.png` para o resto.
+- A automática segue a linha v3: fundo `paper` com grade fina, brilho `signal` no canto, rótulo do tipo e do tema em mono, título em Inter 800 e, à direita, o desenho de traço do tema (rede para IA, camadas para Laravel, núcleo e bordas para arquitetura, rack para infra, escada para carreira, chip para hardware, gráfico para academia). O desenho é fixo por tema, para o leitor reconhecer o assunto antes de ler.
+- A capa aparece no card da Home, no destaque e na miniatura da fila de Artigos. No topo do artigo só entra a capa feita à mão, porque a automática repete o título.
+- A capa feita à mão usa as mesmas cores e fontes, sem foto de banco e sem ilustração gerada por IA: código, diagrama ou número reais do artigo.
+

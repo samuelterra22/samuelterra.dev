@@ -1,12 +1,15 @@
 ---
 import Base from '@layouts/Base.astro';
 import ArticleCard from '@components/ArticleCard.astro';
-import { readingMinutes, topicLabels, levelLabels } from '@lib/labels';
+import { topicLabels, levelLabels, ui } from '@lib/labels';
 import { levels, topics } from '../../content.config';
-import { getArticles, getNotes, getPaths, articleHref, noteHref, pathHref } from '@lib/content';
+import { getReading } from '@lib/content';
 import { breadcrumbs } from '@lib/seo';
 
-const [articles, notes, paths] = await Promise.all([getArticles(), getNotes(), getPaths()]);
+const reading = await getReading();
+const [featured, ...queue] = reading;
+const usedTopics = topics.filter((t) => reading.some((r) => r.topics.includes(t)));
+const usedLevels = levels.filter((l) => reading.some((r) => r.level === l));
 
 const title = 'Artigos';
 const description =
@@ -19,104 +22,125 @@ const jsonLd = [
   ]),
 ];
 
-const sections = [
-  { id: 'articles', kind: 'article' as const, label: 'Artigos', items: articles, href: articleHref },
-  { id: 'notes', kind: 'note' as const, label: 'Notas', items: notes, href: noteHref },
-  { id: 'paths', kind: 'path' as const, label: 'Trilhas', items: paths, href: pathHref },
-];
+const chip =
+  'meta inline-flex min-h-touch shrink-0 items-center whitespace-nowrap rounded-pill border border-hairline px-4 text-ink-body no-underline hover:border-signal hover:text-ink sm:min-h-9';
 ---
 
 <Base title={title} description={description} path="/articles" jsonLd={jsonLd}>
-  <div class="max-w-[var(--measure)]">
+  <header class="max-w-[var(--measure)]">
     <h1 class="display-lg">Artigos</h1>
-    <p class="lead mt-5 text-ink-muted">
+    <p class="lead mt-4 sm:mt-5">
       Artigos longos, notas curtas e trilhas de estudo. O mesmo texto serve a quem domina e a quem está começando.
     </p>
+    <p class="meta mt-4 mb-0">{reading.length} {ui.published_count}</p>
+  </header>
 
-    {/* Busca local com Pagefind. O indice e gerado na build; em dev o campo fica vazio. */}
-    <div id="search" class="mt-8"></div>
+  {/* Busca local com Pagefind. O índice é gerado na build; em dev o campo fica vazio. */}
+  <div id="search" class="mt-8 max-w-[var(--measure)]"></div>
 
-    {/* Filtros por tema e nivel sao links para as paginas filtradas; tipo sao ancoras. */}
-    <nav aria-label="Filtros" class="mt-8 space-y-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="label w-16">Tema</span>
-        {
-          topics.map((t) => (
-            <a href={`/articles/topic/${t}`} class="meta rounded-pill border border-hairline px-3 py-1 no-underline hover:border-ink">
-              {topicLabels[t]}
-            </a>
-          ))
-        }
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="label w-16">Nível</span>
-        {
-          levels.map((l) => (
-            <a href={`/articles/level/${l}`} class="meta rounded-pill border border-hairline px-3 py-1 no-underline hover:border-ink">
-              {levelLabels[l]}
-            </a>
-          ))
-        }
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="label w-16">Tipo</span>
-        {
-          sections.filter((s) => s.items.length > 0).map((s) => (
-            <a href={`#${s.id}`} class="meta rounded-pill border border-hairline px-3 py-1 no-underline hover:border-ink">
-              {s.label}
-            </a>
-          ))
-        }
-      </div>
-    </nav>
-
+  {/* Filtros por tema e nível são links para as páginas filtradas. No celular, cada linha desliza de lado. */}
+  <nav aria-label={ui.filters} class="mt-6 space-y-2">
     {
-      sections.map((s) =>
-        s.items.length > 0 ? (
-          <section id={s.id} class="mt-16 scroll-mt-8">
-            <h2 class="display-sm">{s.label}</h2>
-            <div class="mt-4">
-              {s.items.map((e) => (
-                <ArticleCard
-                  kind={s.kind}
-                  href={s.href(e.id)}
-                  title={e.data.title}
-                  description={e.data.description}
-                  level={e.data.level}
-                  minutes={readingMinutes(e.body ?? '')}
-                  date={e.data.pubDate}
-                  series={'series' in e.data ? e.data.series : undefined}
-                />
-              ))}
-            </div>
-          </section>
-        ) : null,
+      usedTopics.length > 0 && (
+        <div class="flex items-center gap-2">
+          <span class="label w-14 shrink-0">{ui.topic}</span>
+          <ul class="chip-row -mr-gutter flex list-none gap-2 overflow-x-auto p-0 pr-gutter sm:mr-0 sm:flex-wrap sm:overflow-visible">
+            {usedTopics.map((t) => (
+              <li>
+                <a href={`/articles/topic/${t}`} class={chip}>{topicLabels[t]}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
       )
     }
+    <div class="flex items-center gap-2">
+      <span class="label w-14 shrink-0">{ui.level}</span>
+      <ul class="chip-row -mr-gutter flex list-none gap-2 overflow-x-auto p-0 pr-gutter sm:mr-0 sm:flex-wrap sm:overflow-visible">
+        {
+          usedLevels.map((l) => (
+            <li>
+              <a href={`/articles/level/${l}`} class={chip}>{levelLabels[l]}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </nav>
 
-    {
-      articles.length === 0 && notes.length === 0 && paths.length === 0 && (
-        <p class="body mt-12 text-ink-muted">Ainda não há nada publicado aqui.</p>
-      )
-    }
-  </div>
+  {
+    featured ? (
+      <div class="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-12">
+        <div>
+          <ArticleCard
+            variant="card"
+            eager
+            headingLevel="h2"
+            kind={featured.kind}
+            href={featured.href}
+            title={featured.title}
+            description={featured.description}
+            level={featured.level}
+            minutes={featured.minutes}
+            date={featured.date}
+            topics={featured.topics}
+            cover={featured.cover}
+            coverSrc={featured.coverSrc}
+          />
+        </div>
+        {queue.length > 0 && (
+          <div>
+            {queue.map((e) => (
+              <ArticleCard
+                headingLevel="h2"
+                kind={e.kind}
+                href={e.href}
+                title={e.title}
+                description={e.description}
+                level={e.level}
+                minutes={e.minutes}
+                date={e.date}
+                topics={e.topics}
+                series={e.series}
+                coverSrc={e.coverSrc}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    ) : (
+      <p class="body mt-12 text-ink-muted">{ui.nothingYet}</p>
+    )
+  }
 
   <link rel="stylesheet" href="/pagefind/pagefind-ui.css" />
   <script is:inline src="/pagefind/pagefind-ui.js"></script>
-  <script is:inline>
+  <script is:inline define:vars={{ t: { placeholder: ui.searchPlaceholder, clear_search: ui.searchClear, zero_results: ui.searchEmpty } }}>
     window.addEventListener('DOMContentLoaded', () => {
       if (window.PagefindUI) {
-        new window.PagefindUI({
-          element: '#search',
-          showImages: false,
-          showSubResults: true,
-          translations: {
-            placeholder: 'Buscar nos artigos',
-            clear_search: 'Limpar',
-            zero_results: 'Nada encontrado para [SEARCH]',
-          },
-        });
+        new window.PagefindUI({ element: '#search', showImages: false, showSubResults: true, translations: t });
       }
     });
   </script>
 </Base>
+
+<style>
+  .chip-row {
+    scrollbar-width: none;
+  }
+  .chip-row::-webkit-scrollbar {
+    display: none;
+  }
+  /* Pagefind com os tokens da marca. */
+  #search {
+    --pagefind-ui-scale: 0.9;
+    --pagefind-ui-primary: var(--signal-text);
+    --pagefind-ui-text: var(--ink);
+    --pagefind-ui-background: var(--paper-sunken);
+    --pagefind-ui-border: var(--hairline);
+    --pagefind-ui-tag: var(--paper-raised);
+    --pagefind-ui-border-width: 1px;
+    --pagefind-ui-border-radius: var(--radius-md);
+    --pagefind-ui-font: var(--font-sans);
+  }
+</style>

@@ -20,7 +20,8 @@ const { title, description, path, ogImage, type = 'website', jsonLd = [] } = Ast
 const canonical = new URL(path, site.url).href;
 const image = ogImage ?? new URL('/og/default.png', site.url).href;
 // Title com o nome do site, menos na home (que ja e o nome).
-const fullTitle = path === '/' ? title : `${title} | ${site.name}`;
+// O Google mostra cerca de 60 caracteres: título longo vai sozinho, curto leva o nome do autor.
+const fullTitle = path === '/' || title.length > 45 ? title : `${title} | ${site.name}`;
 ---
 
 <title>{fullTitle}</title>
@@ -34,6 +35,9 @@ const fullTitle = path === '/' ? title : `${title} | ${site.name}`;
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
 <meta property="og:image" content={image} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={title} />
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={fullTitle} />

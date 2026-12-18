@@ -1,6 +1,6 @@
 # samuelterra.dev
 
-Site pessoal de Samuel Terra Vieira: Astro 6 estático, MDX, Tailwind v4, conteúdo em `src/content`, fontes Source servidas do próprio domínio. Substituiu uma página única em outubro de 2026; o site antigo está na branch `legacy`.
+Site pessoal de Samuel Terra Vieira: Astro 6 estático, MDX, Tailwind v4, conteúdo em `src/content`, fontes Inter e JetBrains Mono servidas do próprio domínio (design system v3, escuro). Substituiu uma página única em outubro de 2026; o site antigo está na branch `legacy`.
 
 Antes de qualquer coisa, leia o que o pedido exige:
 
@@ -8,6 +8,7 @@ Antes de qualquer coisa, leia o que o pedido exige:
 - `docs/components.md` antes de criar ou alterar um componente.
 - `docs/voice.md` antes de escrever qualquer texto que a pessoa vai ler.
 - `docs/bio.md` antes de citar carreira, formação, publicações ou projetos.
+- `docs/quality.md` antes de abrir pull request: o gate e o checklist.
 - `docs/proposal.md` para a arquitetura, as coleções, o formato de artigo e o backlog.
 
 ## Convenções
@@ -26,11 +27,13 @@ Antes de qualquer coisa, leia o que o pedido exige:
 - Nunca crie, edite ou apague um arquivo de conteúdo em `src/content` sem pedido explícito. Artigo novo só pelo skill `new-article`.
 - O formato fixo de artigo está em `src/content/articles/_template.mdx`; `<ForBeginners>` e `<PlainWords>` são obrigatórios nos artigos, opcionais nas notas.
 - Nível (`beginner`, `intermediate`, `advanced`) e tema são obrigatórios em tudo que é leitura.
+- Todo artigo aponta no corpo para outros artigos do site, e todo artigo novo é linkado pelos antigos do mesmo tema (`docs/quality.md`, Links internos).
 
 ## Qualidade
 
-- Antes de encerrar qualquer tarefa: `npm run build` e `npx astro check` sem erro nem aviso novo.
+- Nada entra no ar sem o check `quality` verde no pull request. Regras, limites e checklist em `docs/quality.md`; leia antes de encerrar qualquer tarefa.
+- Antes de encerrar qualquer tarefa: `npm run gate` (astro check, build e `scripts/check-site.mjs`) sem erro. O Lighthouse roda na esteira.
 - Toda página: `lang="pt-BR"`, um único `h1`, `title` e `description` únicos, canonical, Open Graph e JSON-LD do tipo certo (`Person` na home e em `/about`, `TechArticle` em artigos e notas, `ScholarlyArticle` em publicações, `BreadcrumbList` em tudo).
 - Contraste de texto de 4,5:1 nos dois temas; foco visível em todo elemento focável; nada se move no hover; `prefers-reduced-motion` respeitado.
 - Lighthouse no celular acima de 95 nas quatro notas é a meta de cada página nova.
-- Nada de regionalismo, vida pessoal, nome de cliente, valor de contrato ou dado de sistema de terceiro em texto algum.
+- Nada de regionalismo, vida pessoal, valor de contrato ou dado de sistema de terceiro em texto algum. Nome de cliente só com autorização; a Positivamente Clínica de Especialidades está autorizada, com link para clinicapositivamente.com.br.

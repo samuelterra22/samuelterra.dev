@@ -1,15 +1,10 @@
 ---
 import Base from '@layouts/Base.astro';
+import ProjectCard from '@components/ProjectCard.astro';
 import { getProjects, projectHref } from '@lib/content';
 import { breadcrumbs } from '@lib/seo';
 
 const projects = await getProjects();
-
-const statusLabels: Record<string, string> = {
-  active: 'em andamento',
-  done: 'concluído',
-  paused: 'pausado',
-};
 
 const path = '/projects';
 const jsonLd = [
@@ -26,32 +21,30 @@ const jsonLd = [
   path={path}
   jsonLd={jsonLd}
 >
-  <div class="max-w-[var(--measure)]">
+  <header class="max-w-[var(--measure)]">
     <h1 class="display-lg">Projetos</h1>
-    <p class="lead mt-5 text-ink-muted">
+    <p class="lead mt-5">
       Cada projeto conta o problema, as decisões de arquitetura, o resultado e o que eu faria diferente.
     </p>
+  </header>
 
-    {
-      projects.length > 0 ? (
-        <div class="mt-10">
-          {projects.map((p) => (
-            <article class="group border-t border-hairline py-6">
-              <h2 class="display-sm">
-                <a href={projectHref(p.id)} class="text-ink no-underline group-hover:underline group-hover:decoration-signal [text-decoration-thickness:4px]">
-                  {p.data.title}
-                </a>
-              </h2>
-              <p class="body-sm mt-2 text-ink-muted">{p.data.description}</p>
-              <p class="meta mt-3">
-                {p.data.year} &middot; {statusLabels[p.data.status]} &middot; {p.data.stack.join(', ')}
-              </p>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <p class="body mt-10 text-ink-muted">Ainda nao ha projetos publicados.</p>
-      )
-    }
-  </div>
+  {
+    projects.length > 0 ? (
+      <div class="mt-10 grid gap-4 sm:grid-cols-2 sm:gap-5">
+        {projects.map((p) => (
+          <ProjectCard
+            href={projectHref(p.id)}
+            title={p.data.title}
+            description={p.data.description}
+            year={p.data.year}
+            status={p.data.status}
+            stack={p.data.stack}
+            headingLevel="h2"
+          />
+        ))}
+      </div>
+    ) : (
+      <p class="body mt-10 text-ink-muted">Ainda não há projetos publicados.</p>
+    )
+  }
 </Base>

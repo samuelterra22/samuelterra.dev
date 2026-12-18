@@ -6,8 +6,12 @@ import { topics } from '../../../content.config';
 import { getReading } from '@lib/content';
 import { breadcrumbs } from '@lib/seo';
 
+// Só gera página para tema com leitura publicada: página vazia é conteúdo raso para o Google.
 export async function getStaticPaths() {
-  return topics.map((topic) => ({ params: { topic }, props: { topic } }));
+  const reading = await getReading();
+  return topics
+    .filter((topic) => reading.some((r) => r.topics.includes(topic)))
+    .map((topic) => ({ params: { topic }, props: { topic } }));
 }
 
 const { topic } = Astro.props;
@@ -24,7 +28,7 @@ const jsonLd = [
 ];
 ---
 
-<Base title={`Tema: ${label}`} description={`Artigos, notas e trilhas sobre ${label}.`} path={path} jsonLd={jsonLd}>
+<Base title={`Tema: ${label}`} description={`Artigos, notas e trilhas de Samuel Terra Vieira sobre ${label}, do básico à decisão de arquitetura.`} path={path} jsonLd={jsonLd}>
   <div class="max-w-[var(--measure)]">
     <p class="label">Tema</p>
     <h1 class="display-lg mt-2">{label}</h1>
@@ -32,7 +36,7 @@ const jsonLd = [
       items.length > 0 ? (
         <div class="mt-8">
           {items.map((i) => (
-            <ArticleCard kind={i.kind} href={i.href} title={i.title} description={i.description} level={i.level} minutes={i.minutes} date={i.date} series={i.series} />
+            <ArticleCard kind={i.kind} href={i.href} title={i.title} description={i.description} level={i.level} minutes={i.minutes} date={i.date} topics={i.topics} series={i.series} coverSrc={i.coverSrc} />
           ))}
         </div>
       ) : (

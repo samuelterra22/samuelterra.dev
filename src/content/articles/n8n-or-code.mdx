@@ -1,0 +1,225 @@
+---
+title: "n8n ou código: onde cada parte de um agente de IA fica em produção"
+description: "O critério que uso para dividir um agente de IA de WhatsApp entre n8n e código: regra de negócio em Laravel, integrações e pilotos no n8n."
+pubDate: 2026-12-18
+topic: [applied-ai, architecture]
+level: intermediate
+tags: [n8n, laravel, whatsapp, agentes-de-ia]
+cover: ../../assets/covers/n8n-or-code.png
+draft: false
+---
+
+import { Image } from 'astro:assets';
+import ForBeginners from '@components/ForBeginners.astro';
+import PlainWords from '@components/PlainWords.astro';
+import strengths from '../../assets/articles/n8n-or-code/n8n-strengths.png';
+import raceCondition from '../../assets/articles/n8n-or-code/race-condition.png';
+import coreAndEdges from '../../assets/articles/n8n-or-code/core-and-edges.png';
+
+**Em uma frase.** Num agente de IA que atende clientes no WhatsApp, a regra de negócio que não pode quebrar vai para o código, com teste, e as integrações e os pilotos ficam no n8n.
+
+<ForBeginners>
+O n8n é uma ferramenta em que você monta automações ligando caixinhas na tela, sem escrever código. Um agente de IA de atendimento é um programa que lê a mensagem do cliente, consulta um modelo de linguagem e responde sozinho.
+A dúvida deste artigo é onde montar cada pedaço desse agente: na ferramenta visual ou num sistema escrito em código.
+Escolher errado aparece como duas respostas para a mesma pessoa ou um horário marcado duas vezes, e quase sempre no dia de agenda cheia.
+</ForBeginners>
+
+## Contexto
+
+Há alguns meses, boa parte do meu trabalho passou a ser automação de atendimento no WhatsApp. Comecei pelo atendimento da [Positivamente Clínica de Especialidades](https://clinicapositivamente.com.br), com Typebot e Evolution API, e a partir dele passei a desenhar agentes de IA para outros negócios.
+
+Nesse processo, analisei vários fluxos de agente de IA construídos no n8n, inclusive templates bastante populares, vendidos como "prontos para produção". Terminei com uma opinião que talvez incomode os dois lados.
+
+O n8n é uma ferramenta excelente e continua no meu dia a dia. Quando o agente conversa com clientes reais, faz parte de um serviço cobrado todo mês e não pode errar um agendamento, escolher uma ferramenta para tudo deixa de funcionar. O que precisa ser decidido é qual parte do sistema fica em cada lugar.
+
+## O que o n8n faz muito bem
+
+<figure>
+  <Image src={strengths} alt="Quatro quadros com os pontos fortes do n8n: validação rápida, integrações, fluxo legível para quem não programa e automação interna." width={1600} height={900} />
+</figure>
+
+**Velocidade de validação.** Em uma tarde você liga um webhook do WhatsApp a um modelo de linguagem, coloca uma memória simples e já tem algo conversando. Para descobrir se uma ideia faz sentido para um cliente, poucas ferramentas chegam perto.
+
+<PlainWords term="webhook">
+É o endereço que um serviço chama sozinho quando algo acontece, como uma mensagem nova no WhatsApp. Em vez de o seu sistema perguntar de minuto em minuto, o aviso chega até ele.
+</PlainWords>
+
+**Integração com outros sistemas.** Planilha, Google Agenda, CRM, ERP, Discord, e-mail. Muita coisa que me tomaria um dia de SDK e autenticação vira um nó configurado em minutos.
+
+**Fluxo legível para quem não programa.** Quando o dono do negócio ou alguém da operação precisa entender ou ajustar o caminho de uma mensagem, um fluxo visual comunica melhor do que um repositório.
+
+**Automação interna.** Relatório semanal, alerta de erro, rotina de prospecção, ingestão de documentos. São rotinas que rodam para mim, não para o cliente final.
+
+Se o seu caso está todo nessa lista, provavelmente você não precisa de mais nada.
+
+## Onde o fluxo visual começa a cobrar a conta
+
+Os problemas aparecem quando o agente sai do piloto e vai atender gente de verdade, todo dia. Revisando os templates, encontrei os mesmos cinco problemas se repetindo.
+
+### 1. A pessoa manda quatro mensagens e recebe quatro respostas
+
+No WhatsApp ninguém escreve um parágrafo. A pessoa manda "oi", depois "queria marcar", depois "pra semana que vem", depois "de manhã".
+
+Os fluxos tentam resolver isso com um buffer: guardam as mensagens, esperam alguns segundos e processam tudo junto. O detalhe é que cada mensagem dispara uma execução própria, e todas acordam mais ou menos juntas.
+
+Sem uma checagem de "eu ainda sou a última mensagem?", duas ou três execuções leem o mesmo buffer e respondem. É uma condição de corrida clássica, e ela aparece justamente nos horários de mais movimento.
+
+<PlainWords term="condição de corrida">
+Acontece quando duas tarefas rodam ao mesmo tempo e o resultado depende de qual termina primeiro. Aqui, várias execuções disputam o mesmo buffer e todas acham que devem responder.
+</PlainWords>
+
+<figure>
+  <Image src={raceCondition} alt="Linha do tempo de quatro mensagens com espera de 8 segundos. Sem checagem, saem quatro respostas; com a checagem da última mensagem, sai uma resposta só." width={1600} height={900} />
+  <figcaption>Sem checagem, quatro respostas. Com a checagem da última mensagem, uma.</figcaption>
+</figure>
+
+### 2. A mesma mensagem processada duas vezes
+
+Provedores de webhook reenviam eventos quando não recebem confirmação a tempo. Sem idempotência, o agente responde em dobro ou cria dois agendamentos.
+
+<PlainWords term="idempotência">
+É a garantia de que repetir a mesma operação produz o mesmo resultado que fazê-la uma vez. Na prática, você guarda o ID de cada mensagem e ignora as que já viu.
+</PlainWords>
+
+### 3. O humano assume e o bot não sabe parar
+
+Quando a recepção entra na conversa, o agente precisa ficar quieto por um tempo e depois voltar. Encontrei bloqueio configurado para durar quase dois meses.
+
+Encontrei também fluxo que bloqueava o próprio agente, porque não distinguia a mensagem enviada pela API da mensagem enviada pela pessoa no celular.
+
+### 4. Segredo dentro do arquivo do fluxo
+
+Exportar e compartilhar um fluxo é muito fácil, e por isso a chave de API escrita direto num nó HTTP acaba circulando junto com o JSON. Num dos templates que analisei havia uma chave real de um serviço de voz, pronta para quem baixasse.
+
+### 5. Nada testa as regras que importam
+
+"Não informar preço que não está na tabela", "não marcar fora do expediente", "acionar a equipe se a pessoa relatar uma emergência". No fluxo visual essas regras moram dentro do prompt, e ninguém sabe se continuam valendo depois da próxima alteração.
+
+### O ponto em que eu troco de ferramenta
+
+Nenhum desses problemas é culpa do n8n, e todos têm solução dentro dele. Quando eu terminava de corrigir, porém, o fluxo tinha virado um programa escrito com nós: lógica condicional espalhada, estado em três lugares e nenhum teste.
+
+A partir desse ponto, prefiro escrever o programa de fato.
+
+## O critério que passei a usar
+
+Hoje eu faço cinco perguntas antes de decidir onde cada parte vai morar.
+
+| Pergunta | Se a resposta for sim |
+| --- | --- |
+| O mesmo agente vai atender vários clientes, cada um com seus dados e regras? | Código. Isolamento por cliente, configuração no banco e deploy único. |
+| Um erro aqui gera prejuízo real (horário duplicado, preço errado, cliente sem retorno)? | Código, com teste automatizado da regra. |
+| Existe estado que alguém precisa consultar e corrigir (etapa da conversa, IA pausada, responsável humano)? | Código, com tela de administração. |
+| O cliente ou alguém sem perfil técnico vai querer alterar o fluxo? | n8n. |
+| É uma integração com sistema de terceiro ou uma rotina interna? | n8n, chamado pelo sistema principal. |
+
+Na maioria dos projetos as respostas ficam divididas, e a arquitetura passa a refletir essa divisão.
+
+## Como ficou a arquitetura
+
+O desenho que adotei para os projetos de atendimento tem um núcleo em código e as bordas em n8n.
+
+<figure>
+  <Image src={coreAndEdges} alt="Diagrama: o WhatsApp e a recepção ligados a um núcleo em Laravel, PostgreSQL e Redis (webhook, fila, agente, envio, handoff, estado, agenda, conhecimento, lembretes e painel) e, à direita, as bordas em n8n (integrações, pilotos e rotinas internas)." width={1600} height={900} />
+  <figcaption>Núcleo em código, bordas em n8n.</figcaption>
+</figure>
+
+**No núcleo (Laravel, PostgreSQL, Redis):**
+
+- recebimento do webhook com idempotência pelo ID da mensagem;
+- agrupamento de mensagens com fila e atraso;
+- estado de cada conversa, visível e editável num painel;
+- pausa da IA quando a recepção assume, com prazo curto e renovável;
+- cálculo de horários livres feito no código, para o modelo só escolher entre duas ou três opções reais;
+- confirmações e lembretes de agendamento, base de conhecimento por cliente e envio pela API oficial do WhatsApp.
+
+**Nas bordas (n8n):**
+
+- integrações com sistemas que cada cliente já usa;
+- pilotos para validar uma funcionalidade antes de ela virar módulo;
+- rotinas internas como relatórios e alertas.
+
+O problema das quatro respostas, por exemplo, se resolve com poucas linhas. Primeiro, ao receber a mensagem:
+
+```php title="Recebimento do webhook"
+if (! Cache::add("wamid:{$message->id}", true, now()->addMinute())) {
+    return; // reenvio do provedor, já processado
+}
+
+Cache::put("conversa:{$telefone}:ultima", $message->id, now()->addMinutes(5));
+
+ResponderConversa::dispatch($telefone, $message->id)
+    ->delay(now()->addSeconds(8));
+```
+
+Depois, no job que responde:
+
+```php title="app/Jobs/ResponderConversa.php"
+public function handle(): void
+{
+    $ultima = Cache::get("conversa:{$this->telefone}:ultima");
+
+    if ($ultima !== $this->messageId) {
+        return; // chegou mensagem mais nova, a execução dela responde
+    }
+
+    // junta as mensagens pendentes e chama o agente uma única vez
+}
+```
+
+Cada mensagem agenda a própria execução, mas só a última de fato responde. Se a pessoa continuar digitando, a janela de 8 segundos se renova sozinha.
+
+O que faz diferença é poder provar isso. O teste abaixo, em Pest, simula as quatro mensagens, roda os quatro jobs e confere que o agente foi chamado uma vez só. O segundo teste reenvia o mesmo evento e confere que nada é processado em dobro.
+
+```php title="tests/Feature/ResponderConversaTest.php"
+use App\Jobs\ResponderConversa;
+use App\Services\Agente;
+use Illuminate\Support\Facades\Queue;
+
+it('responde uma vez quando a pessoa manda quatro mensagens seguidas', function () {
+    Queue::fake();
+    $agente = $this->spy(Agente::class);
+
+    foreach (['oi', 'queria marcar', 'pra semana que vem', 'de manhã'] as $i => $texto) {
+        $this->postJson('/webhook/whatsapp', mensagem(id: "wamid.{$i}", texto: $texto))->assertOk();
+    }
+
+    Queue::assertPushed(ResponderConversa::class, 4);
+    Queue::pushed(ResponderConversa::class)->each(fn ($job) => app()->call([$job, 'handle']));
+
+    $agente->shouldHaveReceived('responder')->once();
+});
+
+it('ignora o reenvio do mesmo evento pelo provedor', function () {
+    Queue::fake();
+
+    $this->postJson('/webhook/whatsapp', mensagem(id: 'wamid.1', texto: 'oi'))->assertOk();
+    $this->postJson('/webhook/whatsapp', mensagem(id: 'wamid.1', texto: 'oi'))->assertOk();
+
+    Queue::assertPushed(ResponderConversa::class, 1);
+});
+```
+
+O `mensagem()` é um helper do próprio teste que monta o corpo do webhook no formato da API. Com esses dois testes na esteira, qualquer mudança que volte a duplicar resposta quebra o build antes de chegar ao cliente, e esse é o tipo de garantia que eu não consegui ter num fluxo visual.
+
+## A regra que ficou
+
+O erro mais comum que vejo é usar uma das duas abordagens para tudo. De um lado, o dev que reescreve em código uma integração de planilha que o n8n resolveria em dez minutos; do outro, quem empilha cem nós para sustentar uma regra de negócio que precisava de teste.
+
+A regra prática que adotei: produto com regra de negócio que não pode quebrar vai para o código; integração entre sistemas e experimento vão para o n8n.
+
+E você, como tem dividido isso? Já levou algum agente feito em ferramenta visual para produção e teve que reescrever, ou o caminho foi o contrário?
+
+## O que eu faria diferente
+
+Eu teria escrito os testes das regras críticas antes de montar o primeiro fluxo. "Não marcar fora do expediente" é uma frase que cabe num teste de poucas linhas, e foi justamente o tipo de regra que encontrei solta dentro de prompts.
+
+Também teria tratado desde o primeiro dia a pausa da IA como estado do sistema, com prazo e responsável. Tratada como detalhe do fluxo, ela vira o bloqueio de dois meses que ninguém lembra de desfazer.
+
+## Para estudar mais
+
+- [Filas no Laravel](https://laravel.com/docs/queues): como `dispatch` e `delay` funcionam, base da janela de agrupamento do exemplo.
+- [Cache no Laravel](https://laravel.com/docs/cache): o `Cache::add` só grava se a chave não existe, e é isso que dá a idempotência em uma linha.
+- [Implementing Stripe-like Idempotency Keys in Postgres](https://brandur.org/idempotency-keys), de Brandur Leach: o texto mais completo que conheço sobre idempotência em APIs.
+- [Webhooks da WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api/webhooks): o formato dos eventos e o motivo dos reenvios.
+- [Credenciais no n8n](https://docs.n8n.io/credentials/): como guardar chaves fora do JSON do fluxo, a correção do problema 4.

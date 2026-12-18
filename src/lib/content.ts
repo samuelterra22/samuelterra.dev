@@ -1,6 +1,7 @@
 // Consultas de conteudo com a trava de rascunho em um lugar so.
 // Rascunho (draft: true) nunca aparece, nem em dev, a menos que SHOW_DRAFTS=true.
 import { getCollection, type CollectionEntry } from 'astro:content';
+import type { ImageMetadata } from 'astro';
 import { readingMinutes, type Kind } from './labels';
 
 const showDrafts = process.env.SHOW_DRAFTS === 'true';
@@ -14,6 +15,7 @@ const byNewest = (
 export const articleHref = (slug: string) => `/articles/${slug}`;
 export const noteHref = (slug: string) => `/articles/notes/${slug}`;
 export const pathHref = (slug: string) => `/articles/paths/${slug}`;
+export const coverHref = (kind: Kind, slug: string) => `/covers/${kind}/${slug}.png`;
 export const projectHref = (slug: string) => `/projects/${slug}`;
 
 export const getArticles = async () =>
@@ -37,6 +39,9 @@ export const getPublications = async () =>
 // Forma unificada para as listas (Home, Artigos, temas, niveis).
 export interface ReadingItem {
   kind: Kind;
+  slug: string;
+  /** Capa automática gerada na build (src/pages/covers); vale quando `cover` não existe. */
+  coverSrc: string;
   href: string;
   title: string;
   description: string;
@@ -45,12 +50,15 @@ export interface ReadingItem {
   minutes: number;
   date: Date;
   series?: string;
+  cover?: ImageMetadata;
 }
 
 const toItem = (kind: Kind, href: (s: string) => string) => (
   e: CollectionEntry<'articles' | 'notes' | 'paths'>,
 ): ReadingItem => ({
   kind,
+  slug: e.id,
+  coverSrc: coverHref(kind, e.id),
   href: href(e.id),
   title: e.data.title,
   description: e.data.description,
@@ -59,6 +67,7 @@ const toItem = (kind: Kind, href: (s: string) => string) => (
   minutes: readingMinutes(e.body ?? ''),
   date: e.data.pubDate,
   series: 'series' in e.data ? e.data.series : undefined,
+  cover: 'cover' in e.data ? e.data.cover : undefined,
 });
 
 // Todo o conteudo de leitura (artigos, notas, trilhas) num array so, do mais novo ao mais antigo.

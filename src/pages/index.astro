@@ -1,34 +1,58 @@
 ---
 import Base from '@layouts/Base.astro';
 import ArticleCard from '@components/ArticleCard.astro';
+import ProjectCard from '@components/ProjectCard.astro';
 import Button from '@components/Button.astro';
-import { site } from '@lib/labels';
+import { site, ui } from '@lib/labels';
 import { getReading, getProjects, projectHref } from '@lib/content';
-import { person, breadcrumbs } from '@lib/seo';
+import { person, website, breadcrumbs } from '@lib/seo';
 
 const reading = (await getReading()).slice(0, 3);
-const projects = (await getProjects()).slice(0, 3);
+const projects = (await getProjects()).slice(0, 2);
 
-const jsonLd = [person(), breadcrumbs([{ name: 'Início', path: '/' }])];
+const jsonLd = [person(), website(), breadcrumbs([{ name: 'Início', path: '/' }])];
 ---
 
 <Base title={site.name} description={site.intro} path="/" type="profile" jsonLd={jsonLd}>
-  <section class="max-w-[var(--measure)]">
-    <h1 class="display-xl">{site.name}</h1>
-    <p class="lead mt-5 text-ink-muted">{site.intro}</p>
-    <div class="mt-8 flex flex-wrap gap-3">
-      <Button href="/articles" variant="primary">Ler os artigos</Button>
-      <Button href="/about" variant="secondary">Sobre mim</Button>
+  <section class="grid items-center gap-12 pb-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14 lg:py-8">
+    <div>
+      <p class="label m-0 text-signal">{ui.homeKicker}</p>
+      <h1 class="display-xl mt-4">{site.name}</h1>
+      <p class="lead mt-5 mb-0 max-w-[var(--measure)] sm:mt-6">{ui.homeIntro}</p>
+      <div class="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row">
+        <Button href="/articles" variant="primary" block>{ui.readArticles}</Button>
+        <Button href="/about" variant="secondary" block>{ui.aboutMe}</Button>
+      </div>
+    </div>
+
+    {/* Cartão de código: ilustra o tema do site (agente de IA em produção). Decorativo. */}
+    <div class="hidden rounded-xl border border-signal bg-signal-tint px-6 py-5 lg:block" aria-hidden="true">
+      <div class="mb-4 flex gap-2">
+        <span class="size-[11px] rounded-pill bg-danger"></span>
+        <span class="size-[11px] rounded-pill bg-warm"></span>
+        <span class="size-[11px] rounded-pill bg-signal"></span>
+      </div>
+      <pre class="code m-0 overflow-x-auto text-ink"><span class="text-signal">$ultima</span> = Cache::get(<span class="text-warm-text">"conversa:$tel"</span>);
+<span class="text-warm">if</span> ($ultima !== $this->messageId) {'{'}
+    return; <span class="text-ink-muted">// chegou mensagem mais nova</span>
+{'}'}
+
+<span class="text-signal">$agente</span>->responder($pendentes);</pre>
     </div>
   </section>
 
   {
     reading.length > 0 && (
-      <section class="mt-24 max-w-[var(--measure)]">
-        <h2 class="display-md">Artigos recentes</h2>
-        <div class="mt-6">
-          {reading.map((item) => (
+      <section class="mt-16 sm:mt-24" aria-labelledby="recent">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2 id="recent" class="display-md m-0">{ui.recentArticles}</h2>
+          <Button href="/articles" variant="text" arrow>{ui.seeAll}</Button>
+        </div>
+        <div class="mt-5 grid gap-4 sm:mt-6 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {reading.map((item, i) => (
             <ArticleCard
+              variant="card"
+              eager={i === 0}
               kind={item.kind}
               href={item.href}
               title={item.title}
@@ -36,12 +60,11 @@ const jsonLd = [person(), breadcrumbs([{ name: 'Início', path: '/' }])];
               level={item.level}
               minutes={item.minutes}
               date={item.date}
-              series={item.series}
+              topics={item.topics}
+              cover={item.cover}
+              coverSrc={item.coverSrc}
             />
           ))}
-        </div>
-        <div class="mt-6 border-t border-hairline pt-6">
-          <Button href="/articles" variant="text" arrow={true}>Todos os artigos</Button>
         </div>
       </section>
     )
@@ -49,23 +72,22 @@ const jsonLd = [person(), breadcrumbs([{ name: 'Início', path: '/' }])];
 
   {
     projects.length > 0 && (
-      <section class="mt-20 max-w-[var(--measure)]">
-        <h2 class="display-md">Projetos</h2>
-        <ul class="mt-6">
+      <section class="mt-16 sm:mt-24" aria-labelledby="projects">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2 id="projects" class="display-md m-0">{ui.projects}</h2>
+          <Button href="/projects" variant="text" arrow>{ui.seeAll}</Button>
+        </div>
+        <div class="mt-5 grid gap-4 sm:mt-6 sm:grid-cols-2 sm:gap-5">
           {projects.map((p) => (
-            <li class="border-t border-hairline py-6">
-              <h3 class="display-sm">
-                <a href={projectHref(p.id)} class="text-ink no-underline hover:underline hover:decoration-signal [text-decoration-thickness:4px]">
-                  {p.data.title}
-                </a>
-              </h3>
-              <p class="body-sm mt-2 text-ink-muted">{p.data.description}</p>
-              <p class="meta mt-3">{p.data.year} &middot; {p.data.stack.join(', ')}</p>
-            </li>
+            <ProjectCard
+              href={projectHref(p.id)}
+              title={p.data.title}
+              description={p.data.description}
+              year={p.data.year}
+              status={p.data.status}
+              stack={p.data.stack}
+            />
           ))}
-        </ul>
-        <div class="mt-6 border-t border-hairline pt-6">
-          <Button href="/projects" variant="text" arrow={true}>Todos os projetos</Button>
         </div>
       </section>
     )

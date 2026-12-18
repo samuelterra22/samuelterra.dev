@@ -1,23 +1,26 @@
-// Geracao da imagem de compartilhamento 1200x630 na build, com satori e resvg.
-// Reproduz o layout de src/assets/brand/og-template.svg (so tema claro):
-// rotulo, titulo em serifa, frase-resumo, linha hairline, nivel e o nome embaixo.
+// Geração da imagem de compartilhamento 1200x630 na build, com satori e resvg.
+// Linha v3 (escura): rótulo em mono signal, título em Inter 800, frase-resumo em ink-muted,
+// linha hairline, assinatura samuelterra.dev à esquerda e o nível à direita.
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { levelDots, levelLabels, kindLabels, site, type Level, type Kind } from './labels';
 
-const fontsDir = join(process.cwd(), 'public', 'fonts');
-const serif = readFileSync(join(fontsDir, 'source-serif-4-latin-opsz-normal.woff2'));
-const sans = readFileSync(join(fontsDir, 'source-sans-3-latin-wght-normal.woff2'));
-const mono = readFileSync(join(fontsDir, 'source-code-pro-latin-wght-normal.woff2'));
+// Fontes estáticas em WOFF (o satori não lê WOFF2); ficam fora de public, não vão para o site.
+const fontsDir = join(process.cwd(), 'src', 'assets', 'fonts');
+const font = (f: string) => readFileSync(join(fontsDir, f));
+const inter400 = font('inter-latin-400-normal.woff');
+const inter600 = font('inter-latin-600-normal.woff');
+const inter800 = font('inter-latin-800-normal.woff');
+const mono = font('jetbrains-mono-latin-400-normal.woff');
 
-// Cores do tema claro (tokens.css), fixas: a imagem nao segue tema.
-const paper = '#faf8f3';
-const ink = '#1f1d1a';
-const inkMuted = '#5f5a52';
-const hairline = '#dad6ce';
-const signal = '#4f7f4c';
+// Cores do tema escuro (tokens.css), fixas: a imagem não segue tema.
+const paper = '#0f1316';
+const ink = '#e8eef0';
+const inkMuted = '#9aa8ad';
+const hairline = '#2c3d3e';
+const signal = '#14b8a6';
 
 type Node = { type: string; props: Record<string, unknown> };
 const el = (type: string, props: Record<string, unknown>): Node => ({ type, props });
@@ -51,7 +54,7 @@ const template = ({ kind, title, description, level }: OgInput): Node =>
       display: 'flex',
       flexDirection: 'column',
       backgroundColor: paper,
-      fontFamily: 'Source Sans 3',
+      fontFamily: 'Inter',
     },
     children: [
       // Bloco de topo: rotulo, titulo, frase-resumo.
@@ -60,19 +63,21 @@ const template = ({ kind, title, description, level }: OgInput): Node =>
         children: [
           el('div', {
             style: {
-              fontFamily: 'Source Code Pro',
-              fontSize: 26,
-              letterSpacing: 2,
+              fontFamily: 'JetBrains Mono',
+              fontSize: 24,
+              letterSpacing: 3,
               textTransform: 'uppercase',
-              color: inkMuted,
+              color: signal,
             },
             children: kind ? kindLabels[kind] : site.domain,
           }),
           el('div', {
             style: {
-              fontFamily: 'Source Serif 4',
-              fontSize: 60,
-              lineHeight: 1.1,
+              fontFamily: 'Inter',
+              fontWeight: 800,
+              fontSize: 54,
+              lineHeight: 1.08,
+              letterSpacing: -1.2,
               color: ink,
               marginTop: 28,
               maxWidth: 1040,
@@ -110,18 +115,21 @@ const template = ({ kind, title, description, level }: OgInput): Node =>
                         children: [1, 2, 3].map((i) => dot(i <= levelDots[level])),
                       }),
                       el('div', {
-                        style: { fontFamily: 'Source Code Pro', fontSize: 24, color: inkMuted },
+                        style: { fontFamily: 'JetBrains Mono', fontSize: 24, color: inkMuted },
                         children: levelLabels[level],
                       }),
                     ],
                   })
                 : el('div', {
-                    style: { fontFamily: 'Source Code Pro', fontSize: 24, color: inkMuted },
+                    style: { fontFamily: 'JetBrains Mono', fontSize: 24, color: inkMuted },
                     children: site.tagline,
                   }),
               el('div', {
-                style: { fontFamily: 'Source Serif 4', fontSize: 34, color: ink },
-                children: site.name,
+                style: { display: 'flex', fontFamily: 'JetBrains Mono', fontSize: 30, color: ink },
+                children: [
+                  el('span', { children: 'samuelterra' }),
+                  el('span', { style: { color: signal }, children: '.dev' }),
+                ],
               }),
             ],
           }),
@@ -135,9 +143,10 @@ export async function renderOg(input: OgInput): Promise<Buffer> {
     width: 1200,
     height: 630,
     fonts: [
-      { name: 'Source Serif 4', data: serif, weight: 400, style: 'normal' },
-      { name: 'Source Sans 3', data: sans, weight: 400, style: 'normal' },
-      { name: 'Source Code Pro', data: mono, weight: 400, style: 'normal' },
+      { name: 'Inter', data: inter400, weight: 400, style: 'normal' },
+      { name: 'Inter', data: inter600, weight: 600, style: 'normal' },
+      { name: 'Inter', data: inter800, weight: 800, style: 'normal' },
+      { name: 'JetBrains Mono', data: mono, weight: 400, style: 'normal' },
     ],
   });
   const png = new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();

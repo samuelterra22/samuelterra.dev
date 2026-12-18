@@ -7,11 +7,11 @@ interface Props {
 const { term } = Astro.props;
 ---
 
-<details class="my-4 rounded-md border border-hairline bg-paper-sunken px-4 py-3 [&>summary]:cursor-pointer">
-  <summary class="body-sm marker:text-ink-muted">
-    Em palavras simples: <strong class="body-strong">{term}</strong>
+<details class="my-6 rounded-lg border border-hairline bg-paper-sunken px-4 [&>summary]:cursor-pointer">
+  <summary class="body-sm py-3 text-ink-body marker:text-ink-muted">
+    Em palavras simples: <strong class="font-semibold text-ink">{term}</strong>
   </summary>
-  <div class="body-sm mt-2 text-ink-muted [&>p]:m-0 space-y-2">
+  <div class="body-sm space-y-2 pb-4 text-ink-muted [&>p]:m-0">
     <slot />
   </div>
 </details>
