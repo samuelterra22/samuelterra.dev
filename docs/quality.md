@@ -22,7 +22,8 @@ Em cada página gerada:
 - `lang="pt-BR"` e exatamente um `h1`;
 - `title` e `description` presentes e únicos no site, com a descrição entre 50 e 160 caracteres;
 - canonical, `og:title` e `og:image`;
-- JSON-LD válido, com `BreadcrumbList` em todas e `TechArticle` nos artigos;
+- JSON-LD válido, com `BreadcrumbList` em todas, `Person` na home, `ProfilePage` em `/about` e `TechArticle` nos artigos, este com `author.name`, `author.url`, `image`, `datePublished` e `dateModified`;
+- nenhuma página com `noindex`, toda página indexável no sitemap e o `robots.txt` apontando para ele sem bloquear o site;
 - toda imagem com `alt` (vazio só para decorativa) e com `width` e `height`, para a página não pular enquanto carrega;
 - nenhum link interno quebrado e nenhum `target="_blank"` sem `rel="noopener"`.
 
@@ -53,6 +54,30 @@ Fica no modelo de pull request (`.github/pull_request_template.md`) e é marcado
 - Imagem de compartilhamento 1200x630 gerada para cada artigo; capa 16:9 em cada card.
 - Páginas de tema e nível só existem quando têm leitura publicada, para não haver página rasa.
 - Cache longo para arquivos com hash e fontes (`public/_headers`).
+- Autoria visível: linha "Por Samuel Terra Vieira" com foto no topo de cada artigo e quadro do autor no fim, os dois com link para `/about` (`rel="author"`). No JSON-LD, o autor vai completo em cada artigo (nome, `/about` e perfis externos), como o Google recomenda.
+- `lastmod` no sitemap a partir de `updatedDate` ou `pubDate`; para atualizar um artigo, mude o texto e preencha `updatedDate`.
+- Título de aba: o do artigo sozinho quando passa de 45 caracteres, para o Google não cortar.
+- Robôs de busca e de IA (Googlebot, Bingbot, OAI-SearchBot, Claude-SearchBot, PerplexityBot) liberados pelo `User-agent: *`. Bloquear algum é decisão de negócio, não técnica: quem bloqueia some das respostas daquela IA.
+
+## Fora do código (feito uma vez, no painel de cada serviço)
+
+| Onde | O que fazer | Para quê |
+| --- | --- | --- |
+| GitHub, Settings, Rules | Regra na `master` exigindo o check `gate` e bloqueando push direto e force push | O check verde vira obrigatório, não só recomendado |
+| Google Search Console | Propriedade de domínio `samuelterra.dev` (verificação por DNS no Cloudflare); enviar `sitemap-index.xml` | Indexação, erros de rastreio e Core Web Vitals reais |
+| Bing Webmaster Tools | Importar o site do Search Console e enviar o sitemap | Bing, DuckDuckGo, Yahoo e o ChatGPT search, que usa o índice do Bing |
+| Cloudflare, Caching, Configuration | Ligar Crawler Hints | Avisa Bing, Yandex e outros pelo IndexNow sempre que uma página muda |
+| Cloudflare, Speed | Brotli ligado, HTTP/3 ligado, Rocket Loader desligado | Compressão e conexão mais rápidas; o Rocket Loader mexe no JavaScript e piora o INP |
+| LinkedIn, GitHub, Lattes, ORCID, Scholar | Pôr `samuelterra.dev` no campo de site de cada perfil | Liga os perfis ao site; o Google usa isso para reconhecer o autor |
+
+## Autoridade
+
+O que mais pesa é fora do site: ser citado. Rotina para cada artigo publicado:
+
+1. Post no LinkedIn com o link (skill `linkedin-post`) e a URL do post no campo `linkedin` do frontmatter.
+2. Link no README dos pacotes open source relacionados e no rodapé dos sites de clientes que autorizarem.
+3. Responder perguntas no assunto (GitHub Discussions, Laracasts, Stack Overflow em português) com o link quando o artigo responde de fato.
+4. Atualizar artigos que envelhecem, com `updatedDate`, em vez de publicar um novo parecido.
 
 ## Links para fora
 

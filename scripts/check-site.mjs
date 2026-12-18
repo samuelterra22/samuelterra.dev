@@ -22,6 +22,7 @@ const pages = walk(DIST).filter((f) => f.endsWith('.html') && !f.includes('pagef
 const titles = new Map();
 const descriptions = new Map();
 const KB = 1024;
+const sitemapCandidates = [];
 
 const attr = (tag, name) => tag.match(new RegExp(`\\s${name}=["']([^"']*)["']`, 'i'))?.[1];
 const meta = (html, key) => {
@@ -72,12 +73,23 @@ for (const file of pages) {
     for (const b of blocks) {
       try {
         const data = JSON.parse(b);
-        (Array.isArray(data) ? data : [data]).forEach((d) => types.push(d['@type']));
+        (Array.isArray(data) ? data : [data]).forEach((d) => {
+          types.push(d['@type']);
+          if (d['@type'] === 'TechArticle') {
+            if (!d.author?.name || !d.author?.url) err(where, 'TechArticle sem author.name e author.url');
+            if (!d.image) err(where, 'TechArticle sem image');
+            if (!d.datePublished || !d.dateModified) err(where, 'TechArticle sem datePublished e dateModified');
+          }
+        });
       } catch {
         err(where, 'JSON-LD inválido');
       }
     }
     if (!types.includes('BreadcrumbList')) err(where, 'JSON-LD sem BreadcrumbList');
+    if (where === 'index.html' && !types.includes('Person')) err(where, 'home sem JSON-LD Person');
+    if (where === 'about/index.html' && !types.includes('ProfilePage')) err(where, '/about sem JSON-LD ProfilePage');
+    if (/<meta[^>]+name="robots"[^>]+noindex/.test(html)) err(where, 'página com noindex');
+    sitemapCandidates.push(where);
     if (/^articles\/(?!topic|level|paths|glossary|index)[^/]+\/index\.html$/.test(where) && !types.includes('TechArticle'))
       err(where, 'artigo sem JSON-LD TechArticle');
   }
@@ -102,6 +114,20 @@ for (const file of pages) {
   const size = statSync(file).size;
   if (size > 150 * KB) warn(where, `HTML com ${Math.round(size / KB)} KB`);
 }
+
+// Sitemap e robots: toda página indexável precisa estar no sitemap, e o robots precisa apontar para ele.
+const sitemap = walk(DIST)
+  .filter((f) => /sitemap-\d+\.xml$/.test(f))
+  .map((f) => readFileSync(f, 'utf8'))
+  .join('');
+for (const where of sitemapCandidates) {
+  const path = '/' + where.replace(/index\.html$/, '').replace(/\.html$/, '').replace(/\/$/, '');
+  const url = `https://samuelterra.dev${path === '/' ? '/' : path}`;
+  if (!sitemap.includes(`<loc>${url}</loc>`) && !sitemap.includes(`<loc>${url}/</loc>`)) err(where, 'página fora do sitemap');
+}
+const robots = existsSync(join(DIST, 'robots.txt')) ? readFileSync(join(DIST, 'robots.txt'), 'utf8') : '';
+if (!/Sitemap:\s*https:\/\/samuelterra\.dev\/sitemap-index\.xml/.test(robots)) err('robots.txt', 'não aponta para o sitemap');
+if (/Disallow:\s*\/\s*$/m.test(robots)) err('robots.txt', 'bloqueia o site inteiro para algum robô');
 
 // ---------- 2. Peso dos arquivos estáticos ----------
 const budgets = { '.png': 250, '.jpg': 250, '.webp': 200, '.avif': 200, '.woff2': 120, '.css': 60, '.js': 60 };
