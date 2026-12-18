@@ -23,6 +23,7 @@ const titles = new Map();
 const descriptions = new Map();
 const KB = 1024;
 const sitemapCandidates = [];
+const liveArticleCount = walk(join(DIST, 'articles')).filter((f) => /^dist\/articles\/[^/]+\/index\.html$/.test(f) && !/\/(topic|level|notes|paths|glossary)\//.test(f)).length;
 
 const attr = (tag, name) => tag.match(new RegExp(`\\s${name}=["']([^"']*)["']`, 'i'))?.[1];
 const meta = (html, key) => {
@@ -111,6 +112,16 @@ for (const file of pages) {
   for (const a of html.match(/<a\b[^>]*target="_blank"[^>]*>/g) ?? [])
     if (!/rel="[^"]*noopener/.test(a)) err(where, `target=_blank sem rel=noopener: ${attr(a, 'href')}`);
 
+  // Artigo no ar com pelo menos um link, no corpo, para outro artigo que também está no ar
+  // (o "Leia também" e o "Próximo na fila" do rodapé não contam).
+  const articleMatch = where.match(/^articles\/([^/]+)\/index\.html$/);
+  if (articleMatch && !['topic', 'level', 'notes', 'paths', 'glossary'].includes(articleMatch[1])) {
+    const start = html.search(/class="article-body[\s"]/);
+    const bodyHtml = start < 0 ? '' : html.slice(start).split('<footer')[0];
+    const others = [...bodyHtml.matchAll(/href="\/articles\/([a-z0-9-]+)"/g)].map((m) => m[1]).filter((s) => s !== articleMatch[1]);
+    if (liveArticleCount >= 2 && others.length === 0) err(where, 'nenhum link no corpo para outro artigo no ar (docs/quality.md, Links internos)');
+  }
+
   const size = statSync(file).size;
   if (size > 150 * KB) warn(where, `HTML com ${Math.round(size / KB)} KB`);
 }
@@ -139,8 +150,15 @@ for (const f of walk(DIST)) {
 }
 
 // ---------- 3. Conteúdo publicado ----------
+// Publicado = sem draft e com pubDate até hoje (os agendados entram na build do dia deles).
+const isLive = (text) => {
+  if (/^draft:\s*true/m.test(text)) return false;
+  const date = text.match(/^pubDate:\s*(\S+)/m)?.[1];
+  const today = process.env.PUBLISH_DATE ? new Date(`${process.env.PUBLISH_DATE}T23:59:59Z`).getTime() : Date.now();
+  return !date || new Date(date).getTime() <= today;
+};
 const published = walk(join(CONTENT, 'articles')).filter(
-  (f) => f.endsWith('.mdx') && !f.split('/').pop().startsWith('_') && !/^draft:\s*true/m.test(readFileSync(f, 'utf8')),
+  (f) => f.endsWith('.mdx') && !f.split('/').pop().startsWith('_') && isLive(readFileSync(f, 'utf8')),
 );
 const marks = [
   [/[—–]/, 'travessão'],
@@ -162,7 +180,7 @@ for (const file of walk(CONTENT).filter((f) => f.endsWith('.mdx') && !f.split('/
       if (!text.includes(piece)) err(where, `falta ${piece}`);
     if (/\{\/\*\s*confirmar:/.test(text)) err(where, 'ainda tem comentário "confirmar:" pendente');
     // Link interno no corpo: com dois ou mais artigos no ar, todo artigo aponta para pelo menos um outro.
-    if (published.length >= 2 && !/\]\(\/articles\/[^)]+\)/.test(body))
+    if (published.length >= 2 && !/\]\(\/articles\/[^)]+\)|<ArticleRef\s/.test(body))
       err(where, 'nenhum link para outro artigo do site no corpo (ver docs/quality.md, Links internos)');
     const words = body.split(/\s+/).filter(Boolean).length;
     if (words < 1000) warn(where, `${words} palavras (o formato pede 1.200 a 3.000)`);
