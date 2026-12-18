@@ -23,6 +23,8 @@ interface Props {
   /** Capa automática (PNG gerado na build); usada quando não há `cover`. */
   coverSrc?: string;
   variant?: 'card' | 'row';
+  /** Primeiro card visível: carrega a capa já, sem lazy, porque ela costuma ser o LCP. */
+  eager?: boolean;
   headingLevel?: 'h2' | 'h3';
 }
 const {
@@ -38,6 +40,7 @@ const {
   cover,
   coverSrc,
   variant = 'row',
+  eager = false,
   headingLevel = 'h3',
 } = Astro.props;
 const H = headingLevel;
@@ -55,15 +58,18 @@ const kicker = [topics[0] ? topicLabels[topics[0]] : kindLabels[kind], `${minute
           height={540}
           widths={[480, 960]}
           sizes="(min-width: 1024px) 380px, 100vw"
+          loading={eager ? 'eager' : 'lazy'}
+          fetchpriority={eager ? 'high' : 'auto'}
           class="block aspect-video w-full border-b border-hairline object-cover"
         />
       ) : coverSrc ? (
         <img
           src={coverSrc}
           alt=""
-          width={1200}
-          height={675}
-          loading="lazy"
+          width={960}
+          height={540}
+          loading={eager ? 'eager' : 'lazy'}
+          fetchpriority={eager ? 'high' : 'auto'}
           decoding="async"
           class="block aspect-video w-full border-b border-hairline object-cover"
         />
@@ -107,7 +113,7 @@ const kicker = [topics[0] ? topicLabels[topics[0]] : kindLabels[kind], `${minute
           {cover ? (
             <Image src={cover} alt="" width={384} height={216} class="block aspect-video w-full object-cover" />
           ) : (
-            <img src={coverSrc} alt="" width={1200} height={675} loading="lazy" decoding="async" class="block aspect-video w-full object-cover" />
+            <img src={coverSrc} alt="" width={960} height={540} loading="lazy" decoding="async" class="block aspect-video w-full object-cover" />
           )}
         </div>
       )}

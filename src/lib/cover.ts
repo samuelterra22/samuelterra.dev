@@ -26,6 +26,8 @@ const warm = '#f97316';
 
 export const COVER_WIDTH = 1200;
 export const COVER_HEIGHT = 675;
+// O PNG sai com 960px de largura: nítido no card de 380px em tela 2x e com cerca de metade do peso.
+export const COVER_OUTPUT_WIDTH = 960;
 
 // Desenhos de traço por tema, em SVG de 360x360. Só linhas e formas simples, nada figurativo.
 const motifs: Record<Topic, string> = {
@@ -209,5 +211,5 @@ export async function renderCover(input: CoverInput): Promise<Buffer> {
       { name: 'JetBrains Mono', data: mono, weight: 400, style: 'normal' },
     ],
   });
-  return Buffer.from(new Resvg(svg, { fitTo: { mode: 'width', value: COVER_WIDTH } }).render().asPng());
+  return Buffer.from(new Resvg(svg, { fitTo: { mode: 'width', value: COVER_OUTPUT_WIDTH } }).render().asPng());
 }

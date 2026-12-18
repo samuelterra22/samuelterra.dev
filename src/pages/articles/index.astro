@@ -9,6 +9,7 @@ import { breadcrumbs } from '@lib/seo';
 const reading = await getReading();
 const [featured, ...queue] = reading;
 const usedTopics = topics.filter((t) => reading.some((r) => r.topics.includes(t)));
+const usedLevels = levels.filter((l) => reading.some((r) => r.level === l));
 
 const title = 'Artigos';
 const description =
@@ -57,7 +58,7 @@ const chip =
       <span class="label w-14 shrink-0">{ui.level}</span>
       <ul class="chip-row -mr-gutter flex list-none gap-2 overflow-x-auto p-0 pr-gutter sm:mr-0 sm:flex-wrap sm:overflow-visible">
         {
-          levels.map((l) => (
+          usedLevels.map((l) => (
             <li>
               <a href={`/articles/level/${l}`} class={chip}>{levelLabels[l]}</a>
             </li>
@@ -73,6 +74,7 @@ const chip =
         <div>
           <ArticleCard
             variant="card"
+            eager
             headingLevel="h2"
             kind={featured.kind}
             href={featured.href}

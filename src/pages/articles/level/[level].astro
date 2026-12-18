@@ -6,8 +6,12 @@ import { levels } from '../../../content.config';
 import { getReading } from '@lib/content';
 import { breadcrumbs } from '@lib/seo';
 
+// Só gera página para nível com leitura publicada: página vazia é conteúdo raso para o Google.
 export async function getStaticPaths() {
-  return levels.map((level) => ({ params: { level }, props: { level } }));
+  const reading = await getReading();
+  return levels
+    .filter((level) => reading.some((r) => r.level === level))
+    .map((level) => ({ params: { level }, props: { level } }));
 }
 
 const { level } = Astro.props;
@@ -24,7 +28,7 @@ const jsonLd = [
 ];
 ---
 
-<Base title={`Nível: ${label}`} description={`Artigos, notas e trilhas de nível ${label}.`} path={path} jsonLd={jsonLd}>
+<Base title={`Nível: ${label}`} description={`Artigos, notas e trilhas de nível ${label} sobre engenharia de software, Laravel e IA aplicada.`} path={path} jsonLd={jsonLd}>
   <div class="max-w-[var(--measure)]">
     <p class="label">Nível</p>
     <h1 class="display-lg mt-2">{label}</h1>

@@ -49,9 +49,10 @@ const jsonLd = [person(), website(), breadcrumbs([{ name: 'Início', path: '/' }
           <Button href="/articles" variant="text" arrow>{ui.seeAll}</Button>
         </div>
         <div class="mt-5 grid gap-4 sm:mt-6 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {reading.map((item) => (
+          {reading.map((item, i) => (
             <ArticleCard
               variant="card"
+              eager={i === 0}
               kind={item.kind}
               href={item.href}
               title={item.title}
