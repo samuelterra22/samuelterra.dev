@@ -1,0 +1,87 @@
+---
+title: "Spec-Driven Development com CLAUDE.md: como entregar um sistema para um agente implementar"
+description: "Como escrevo a especificação e o CLAUDE.md que um agente de código usa para implementar um sistema Laravel inteiro, e o que trava a qualidade no caminho."
+pubDate: 2026-12-29
+topic: [applied-ai, career-method]
+level: advanced
+tags: [sdd, claude-code, agentes-de-codigo, especificacao, laravel]
+draft: false
+---
+
+import ForBeginners from '@components/ForBeginners.astro';
+import PlainWords from '@components/PlainWords.astro';
+import ArticleRef from '@components/ArticleRef.astro';
+
+**Em uma frase.** Um agente de código implementa bem o que está decidido e mal o que está implícito, então o meu trabalho passou a ser decidir tudo por escrito antes: a especificação diz o que o sistema faz, o CLAUDE.md diz como trabalhar no repositório, e os testes dizem quando está pronto.
+
+<ForBeginners>
+Hoje existem ferramentas de IA, como o Claude Code, que escrevem e alteram código sozinhas dentro de um projeto.
+Elas são rápidas, mas fazem suposições quando o pedido é vago, e essas suposições nem sempre batem com o que você queria.
+Spec-Driven Development é escrever antes, com detalhe, o que o sistema deve fazer, para que a ferramenta trabalhe a partir de decisões e não de palpites.
+Este artigo mostra como eu monto esse material e o que ele evita.
+</ForBeginners>
+
+## Por que comecei a especificar antes
+
+Pedir uma funcionalidade em uma ou duas frases e corrigir o resultado funciona para tarefa pequena. Para um sistema inteiro, o agente toma dezenas de decisões que ninguém tomou (nome de tabela, regra de cancelamento, o que acontece quando o cliente não responde), e cada uma vira retrabalho.
+
+A mudança foi inverter a ordem: decidir tudo primeiro, por escrito, e só então entregar a implementação. O nome que se consolidou para isso é Spec-Driven Development, ou SDD.
+
+<PlainWords term="agente de código">
+É uma ferramenta de IA que lê os arquivos do projeto, roda comandos e altera o código para cumprir uma tarefa, em vez de só sugerir trechos. O Claude Code é um exemplo.
+</PlainWords>
+
+O tamanho dá uma ideia do que entra. A especificação do Volpa Chat, uma plataforma de atendimento pela API oficial do WhatsApp para várias empresas, tem cerca de 9.800 linhas, divididas em sete documentos: a especificação em si, um manual de implementação, um guia de bootstrap do projeto e o passo a passo de configuração do aplicativo na Meta, entre outros. A do TrackForge, uma plataforma de links rastreáveis, tem 2.931 linhas e descreve 22 tabelas.
+
+## O que vai na especificação
+
+A especificação responde ao que o sistema faz, sem dizer como o código fica. Para um sistema Laravel com Filament, ela costuma ter estas partes:
+
+1. **Contexto e limites.** Para quem é, que problema resolve e, com a mesma importância, o que fica de fora desta versão.
+2. **Modelo de dados.** Cada tabela com colunas, tipos, índices e restrições, inclusive as que o banco deve garantir sozinho, como unicidade e exclusão de sobreposição.
+3. **Regras de negócio numeradas.** Uma por item, com o caso de borda escrito. "Cancelamento até 24 horas antes não cobra" vira uma regra com número, que o teste vai citar.
+4. **Telas e fluxos.** O que cada tela mostra, quais ações existem e o que acontece depois de cada uma.
+5. **Integrações.** Cada API externa com os eventos recebidos, as chamadas feitas e o que fazer quando ela falha.
+6. **Critérios de aceite.** Para cada parte, o que precisa ser verdade para ela estar pronta, escrito de um jeito que vira teste.
+7. **Ordem de implementação.** As fases, do esqueleto ao último módulo, com o que cada fase entrega e o que bloqueia a seguinte.
+
+As regras numeradas são a parte que mais rende. Quando o agente escreve um teste com o nome "regra 14: cancelamento com menos de 24 horas gera cobrança", fica fácil conferir se tudo que foi decidido virou código.
+
+## O que vai no CLAUDE.md
+
+O CLAUDE.md é o arquivo que o Claude Code lê no começo de toda sessão. Se a especificação diz o que construir, o CLAUDE.md diz como trabalhar naquele repositório: stack e versões, comandos para subir o ambiente e rodar os testes, convenções de nome e de pasta, o que nunca fazer e onde estão os documentos de referência.
+
+Ele precisa ser curto e imperativo. Um CLAUDE.md que repete a especificação inteira gasta contexto e se contradiz com ela na primeira mudança; o certo é ele apontar para os documentos e dizer quando ler cada um.
+
+<PlainWords term="contexto">
+É tudo o que o modelo de IA consegue considerar de uma vez: as instruções, os arquivos abertos e a conversa até ali. Ele tem tamanho limitado, então o que entra nele precisa ser escolhido.
+</PlainWords>
+
+O próprio repositório deste site segue esse modelo. O CLAUDE.md tem as convenções e uma lista do tipo "leia `docs/brand.md` antes de tocar em qualquer coisa visual", e os documentos detalhados ficam em `docs/`.
+
+## O que trava a qualidade
+
+Especificação boa não garante código bom. O que garante é ter, no próprio repositório, verificações que o agente roda e que falham quando ele erra.
+
+A primeira camada são os testes de comportamento, escritos a partir dos critérios de aceite. A segunda são as regras de arquitetura: com <ArticleRef slug="pest-arch-tests">ArchTests no Pest</ArticleRef>, convenções como "controller não fala com o banco" e "DTO é imutável" deixam de depender de o agente lembrar delas. A terceira é a esteira de integração contínua, que roda tudo isso de novo a cada pull request, fora da máquina de quem escreveu.
+
+Com essas três camadas, a revisão humana muda de natureza. Em vez de conferir linha por linha, eu confiro se as decisões da especificação viraram testes e se os testes fazem sentido.
+
+## Onde o método não compensa
+
+SDD tem custo alto na frente. Para uma correção pequena, um script ou um protótipo que vai ser jogado fora, escrever especificação é desperdício, e um pedido direto ao agente resolve.
+
+O ponto de virada, para mim, é quando o trabalho tem regra de negócio que alguém vai cobrar ou vai durar mais de algumas semanas. A partir daí, o tempo gasto decidindo por escrito volta em retrabalho evitado.
+
+## O que eu faria diferente
+
+Eu escreveria os critérios de aceite antes das telas, e não depois. Quando a tela vem primeiro, o critério tende a descrever a tela em vez da regra, e o teste fica preso à interface.
+
+Também separaria desde o início a especificação em documentos menores, um por módulo. Um documento único de milhares de linhas é difícil de manter coerente e obriga o agente a ler muito mais do que a tarefa precisa.
+
+## Para estudar mais
+
+- [Claude Code: memória e CLAUDE.md](https://docs.anthropic.com/en/docs/claude-code/memory): como o arquivo é lido, onde pode ficar e como importar outros documentos.
+- [Claude Code: boas práticas](https://www.anthropic.com/engineering/claude-code-best-practices): o texto da Anthropic sobre planejar antes de implementar e dar ao agente formas de verificar o próprio trabalho.
+- [Specification by Example, de Gojko Adzic](https://gojko.net/books/specification-by-example/): o livro de referência sobre escrever critérios de aceite que viram teste.
+- [Architecture testing, na documentação do Pest](https://pestphp.com/docs/arch-testing): a camada que trava convenções sem depender da memória do agente.

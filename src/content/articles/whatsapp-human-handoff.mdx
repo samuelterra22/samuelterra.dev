@@ -1,0 +1,110 @@
+---
+title: "Handoff humano no WhatsApp: como pausar o agente de IA quando a equipe assume"
+description: "Como o agente de IA percebe que a equipe entrou na conversa do WhatsApp, fica quieto por um prazo curto e volta sozinho, sem bloquear para sempre."
+pubDate: 2026-12-28
+topic: [applied-ai, architecture]
+level: intermediate
+tags: [whatsapp, agentes-de-ia, handoff, laravel, redis]
+draft: false
+---
+
+import ForBeginners from '@components/ForBeginners.astro';
+import PlainWords from '@components/PlainWords.astro';
+import ArticleRef from '@components/ArticleRef.astro';
+
+**Em uma frase.** O agente precisa saber quando uma pessoa da equipe assumiu a conversa, e a pausa que ele faz deve ser um estado do sistema, com prazo curto, renovável e visível num painel, não um bloqueio esquecido dentro de um fluxo.
+
+<ForBeginners>
+Num atendimento por WhatsApp com robô, às vezes uma pessoa da equipe precisa entrar na conversa: um caso delicado, uma dúvida que o robô não resolve.
+Nessa hora o robô tem que ficar quieto, senão ele e a pessoa respondem ao mesmo tempo e o cliente fica confuso.
+Depois, o robô precisa voltar a atender, ou o número fica sem resposta à noite e no fim de semana.
+Este artigo mostra como fazer essa passagem de bastão, que se chama handoff, sem os dois erros mais comuns.
+</ForBeginners>
+
+## Os dois erros que encontrei
+
+Quando revisei templates de agente de IA para WhatsApp, que contei no artigo <ArticleRef slug="n8n-or-code">sobre n8n ou código</ArticleRef>, o handoff era a parte mais frágil. Dois casos se repetiam.
+
+O primeiro era o bloqueio longo demais. Num template, quando a equipe respondia, o agente era pausado por quase dois meses. Na prática, uma conversa que passou por uma pessoa nunca mais voltava a ter atendimento automático, e ninguém percebia, porque não havia lugar nenhum onde esse estado aparecesse.
+
+O segundo era o bloqueio errado. O fluxo pausava o agente sempre que via uma mensagem enviada pelo próprio número, sem distinguir a mensagem que o agente mandou pela API da mensagem que a recepção mandou pelo celular. Resultado: o agente respondia o cliente e, em seguida, se pausava por causa da própria resposta.
+
+<PlainWords term="handoff">
+É a passagem do atendimento de uma parte para outra, aqui do robô para uma pessoa e de volta. A palavra vem do esporte, da hora em que um jogador passa o bastão para o outro.
+</PlainWords>
+
+## Quem mandou esta mensagem
+
+Tudo começa em saber, para cada mensagem que sai do número, se ela foi enviada pelo sistema ou por uma pessoa. Integrações como a Evolution API avisam o sistema também das mensagens enviadas pelo próprio número, com um campo `fromMe`. Esse campo diz que a mensagem saiu do número, mas não diz quem a escreveu.
+
+A forma confiável é o sistema anotar o ID de cada mensagem que ele mesmo envia. Quando chega um evento `fromMe`, ele confere a anotação: se o ID está lá, foi o agente; se não está, foi alguém da equipe, pelo celular ou pelo WhatsApp Web.
+
+```php title="app/Support/OutgoingRegistry.php"
+public function remember(string $messageId): void
+{
+    Cache::put("enviada:{$messageId}", true, now()->addDay());
+}
+
+public function sentBySystem(string $messageId): bool
+{
+    return Cache::has("enviada:{$messageId}");
+}
+```
+
+O registro precisa acontecer assim que a API de envio devolve o ID, antes de o evento de confirmação chegar pelo webhook. Se a ordem se inverter, a mensagem do agente é tomada por mensagem humana e o agente se pausa sozinho, que é o segundo erro de novo.
+
+## A pausa como estado, com prazo
+
+Com a origem resolvida, a pausa vira uma entrada com prazo de validade, renovada a cada nova mensagem da equipe na mesma conversa. No exemplo, o prazo é de 30 minutos; o valor certo depende do ritmo de quem atende, e por isso fica em configuração.
+
+```php title="app/Support/HumanTakeover.php"
+public function startOrRenew(string $phone, string $agentName): void
+{
+    Redis::set("pausa:{$phone}", $agentName, 'EX', 30 * 60);
+}
+
+public function isActive(string $phone): bool
+{
+    return Redis::exists("pausa:{$phone}") === 1;
+}
+
+public function release(string $phone): void
+{
+    Redis::del("pausa:{$phone}");
+}
+```
+
+O prazo curto e renovável resolve o primeiro erro. Enquanto a pessoa da equipe está conversando, cada mensagem dela empurra o fim da pausa; quando ela para de responder, a conversa volta ao agente sozinha em meia hora, sem depender de alguém lembrar de liberar.
+
+<PlainWords term="TTL">
+Time to live, o tempo de vida de um dado. No Redis, uma chave com TTL de 30 minutos some sozinha depois desse tempo, sem precisar de rotina de limpeza.
+</PlainWords>
+
+No job que responde, a checagem fica antes de qualquer chamada ao modelo de linguagem. É a mesma posição da checagem de "ainda sou a última mensagem" que mostrei no artigo sobre <ArticleRef slug="whatsapp-webhook-idempotency">idempotência e fila no webhook</ArticleRef>: as duas decidem se a execução deve seguir, e as duas custam uma leitura no Redis.
+
+```php title="app/Jobs/ResponderConversa.php"
+if ($this->takeover->isActive($this->phone)) {
+    return; // a equipe está na conversa
+}
+```
+
+## O que a equipe precisa ver
+
+Um estado que só existe no Redis é tão invisível quanto o bloqueio de dois meses. Por isso a pausa também aparece no painel de conversas: quem está atendendo, desde quando e quanto falta para o agente voltar, com dois botões, "devolver ao agente agora" e "manter comigo".
+
+Em sistema Laravel com Filament, isso é uma coluna e duas ações na tabela de conversas. O detalhe que importa é o texto: "Agente pausado, volta em 12 min" diz o que vai acontecer; "Bloqueado" não diz.
+
+Também vale o caminho inverso, do agente para a equipe. Quando o agente identifica um pedido que não deve tratar, como uma reclamação ou uma urgência, ele avisa a equipe e já inicia a pausa, para que a pessoa que entrar encontre a conversa parada esperando por ela.
+
+## O que eu faria diferente
+
+Eu modelaria o handoff antes de qualquer outra parte do agente. Ele define quem é dono da conversa em cada momento, e todo o resto (fila, memória, ferramentas) depende dessa resposta.
+
+Também começaria o prazo da pausa curto e deixaria a equipe pedir mais, em vez do contrário. Um prazo longo demais falha em silêncio, com o cliente sem resposta; um prazo curto demais falha na frente de todos, e é corrigido no mesmo dia.
+
+## Para estudar mais
+
+- [Webhooks da WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api/webhooks): os eventos de mensagem e de status que o sistema recebe.
+- [Documentação da Evolution API](https://doc.evolution-api.com/): os eventos de mensagem enviada pelo próprio número e o campo `fromMe`.
+- [Comando SET do Redis](https://redis.io/docs/latest/commands/set/): as opções de expiração usadas na pausa com prazo.
+- [Documentação do Filament](https://filamentphp.com/docs): as actions de tabela, para colocar "devolver ao agente" e "manter comigo" direto na lista de conversas.

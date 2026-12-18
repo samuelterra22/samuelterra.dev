@@ -1,0 +1,125 @@
+---
+title: "ArchTests com Pest: regras de arquitetura que quebram o build"
+description: "Como usar os testes de arquitetura do Pest para travar convenções em pacotes e aplicações Laravel: strict types, DTOs readonly, camadas e debug esquecido."
+pubDate: 2026-12-23
+topic: [architecture, laravel-filament]
+level: intermediate
+tags: [pest, arquitetura, testes, laravel, php]
+draft: false
+---
+
+import ForBeginners from '@components/ForBeginners.astro';
+import PlainWords from '@components/PlainWords.astro';
+import ArticleRef from '@components/ArticleRef.astro';
+
+**Em uma frase.** Um ArchTest transforma uma convenção do projeto (DTO é imutável, controller não fala com o banco, nada de `dd()` esquecido) num teste que falha no pull request, e isso vale mais do que a mesma regra escrita num documento.
+
+<ForBeginners>
+Todo projeto tem combinados de organização: onde cada tipo de arquivo fica, o que uma parte do código pode ou não usar.
+Esses combinados costumam viver num documento ou na cabeça de quem começou o projeto, e se perdem com o tempo e com gente nova.
+Um teste de arquitetura confere esses combinados automaticamente, toda vez que alguém muda o código.
+Se a regra for quebrada, o teste falha, do mesmo jeito que falharia se uma conta desse resultado errado.
+</ForBeginners>
+
+## Regra escrita não segura arquitetura
+
+No artigo sobre <ArticleRef slug="publishing-laravel-packages">a estrutura dos meus pacotes Laravel</ArticleRef>, mostrei que todos têm um arquivo `tests/ArchTest.php`. Ele existe porque aprendi a não confiar em convenção que depende de memória, inclusive a minha.
+
+A erosão é sempre pequena. Um controller que faz uma consulta direto "só dessa vez", uma classe sem `declare(strict_types=1)`, um DTO que ganha um setter para resolver um caso. Nenhuma dessas mudanças quebra teste de comportamento, e é por isso que elas passam.
+
+<PlainWords term="DTO">
+Data Transfer Object, um objeto que só carrega dados de um lugar para outro, sem regra de negócio. Por ser só um pacote de dados, o ideal é que ele não mude depois de criado.
+</PlainWords>
+
+O Pest tem, desde a versão 2, uma forma de escrever regras sobre o código em vez de regras sobre o resultado: a função `arch()`. Ela lê as classes de um namespace e confere expectativas como "usa strict types", "é final", "não usa tal classe".
+
+## As regras que estão nos meus pacotes
+
+A primeira regra se repete nos meus pacotes, e é a mais barata de todas:
+
+```php title="tests/ArchTest.php"
+arch('it will not use debugging functions')
+    ->expect(['dd', 'dump', 'ray'])
+    ->each->not->toBeUsed();
+```
+
+Um `dd()` esquecido num pacote publicado interrompe a requisição de quem instalou. Num sistema em produção, interrompe a requisição do cliente. O teste custa três linhas.
+
+No `volpa-mail-laravel`, o pacote mais novo, as regras descrevem o desenho do pacote inteiro:
+
+```php title="tests/ArchTest.php"
+arch('DTOs são readonly e finais')
+    ->expect('SamuelTerra\VolpaMail\Data')
+    ->toBeFinal()
+    ->toBeReadonly();
+
+arch('Enums em namespace próprio')
+    ->expect('SamuelTerra\VolpaMail\Enums')
+    ->toBeEnums();
+
+arch('Exceptions estendem RuntimeException')
+    ->expect('SamuelTerra\VolpaMail\Exceptions')
+    ->toExtend(RuntimeException::class);
+
+arch('strict types em todo o pacote')
+    ->expect('SamuelTerra\VolpaMail')
+    ->toUseStrictTypes();
+```
+
+Cada linha responde a uma decisão. Os DTOs são `final` e `readonly` porque representam a resposta de uma API externa: ninguém deve estender nem alterar depois de criado. As exceções estendem `RuntimeException` para que quem usa o pacote possa capturar todas de uma vez.
+
+<PlainWords term="strict types">
+É uma instrução no topo do arquivo PHP que desliga a conversão automática de tipos. Com ela, passar o texto "10" para uma função que espera um número dá erro na hora, em vez de funcionar por acaso.
+</PlainWords>
+
+O pacote de Telegram acrescenta uma regra que gosto de ter em todo projeto com contratos: tudo dentro de `Contracts` precisa ser interface. Sem ela, mais cedo ou mais tarde aparece uma classe abstrata ou concreta ali, e a pasta deixa de dizer o que promete.
+
+## Em aplicação, as camadas
+
+Em pacote, as regras são sobre forma. Numa aplicação Laravel, as que mais protegem são as de dependência entre camadas, porque é ali que a arquitetura se desfaz primeiro.
+
+Se a aplicação tem uma camada de ações ou serviços onde mora a regra de negócio, você pode impedir que os controllers acessem o banco direto e obrigar que passem por ela:
+
+```php title="tests/ArchTest.php"
+arch('controllers não falam com o banco')
+    ->expect('App\Http\Controllers')
+    ->not->toUse(['Illuminate\Support\Facades\DB']);
+
+arch('regra de negócio não conhece HTTP')
+    ->expect('App\Actions')
+    ->not->toUse(['Illuminate\Http\Request', 'Illuminate\Support\Facades\Request']);
+
+arch('jobs implementam ShouldQueue')
+    ->expect('App\Jobs')
+    ->toImplement('Illuminate\Contracts\Queue\ShouldQueue');
+```
+
+A segunda regra é a que mais rende. Uma ação que recebe `Request` só pode ser chamada de um controller; uma ação que recebe dados tipados pode ser chamada de um controller, de um job, de um comando e de um teste. O teste de arquitetura garante que ela continue assim.
+
+O Pest também traz conjuntos prontos, os presets, como `arch()->preset()->laravel()` e `arch()->preset()->security()`. O de segurança, por exemplo, barra funções como `eval` e `md5`. São um bom ponto de partida, mas eu prefiro escrever as regras do projeto à mão: cada uma vira documentação do que foi decidido.
+
+## Quando a regra precisa de exceção
+
+Toda regra de arquitetura encontra, um dia, o caso legítimo que ela não previu. O Pest permite ignorar classes específicas com `->ignoring()`, e é melhor usar isso do que apagar a regra.
+
+```php
+arch('controllers não falam com o banco')
+    ->expect('App\Http\Controllers')
+    ->not->toUse(['Illuminate\Support\Facades\DB'])
+    ->ignoring('App\Http\Controllers\HealthCheckController');
+```
+
+A exceção fica escrita, com nome, no mesmo lugar da regra. Quem ler o teste daqui a um ano vê a regra e o único lugar onde ela não vale, e pode perguntar se ainda faz sentido.
+
+## O que eu faria diferente
+
+Eu escreveria as regras de camada no primeiro dia de um projeto, mesmo com poucas classes. Com o projeto pequeno, uma regra nova passa de primeira; depois de seis meses, a mesma regra costuma revelar dezenas de violações, e a tentação é desistir dela.
+
+Também daria nomes de regra que explicam a decisão, como "DTOs são readonly e finais", em vez de nomes genéricos. Quando o teste falha, o nome é a primeira coisa que a pessoa lê, e ele precisa dizer por que aquilo importa.
+
+## Para estudar mais
+
+- [Architecture testing, na documentação do Pest](https://pestphp.com/docs/arch-testing): todas as expectativas e os presets disponíveis.
+- [samuelterra22/volpa-mail-laravel](https://github.com/samuelterra22/volpa-mail-laravel): o pacote com o conjunto de regras mostrado acima.
+- [ArchUnit](https://www.archunit.org/): a biblioteca Java que popularizou a ideia de testar arquitetura, útil para ver regras de camada mais elaboradas.
+- [Strict typing, no manual do PHP](https://www.php.net/manual/pt_BR/language.types.declarations.php#language.types.declarations.strict): o que muda de fato com `declare(strict_types=1)`.
