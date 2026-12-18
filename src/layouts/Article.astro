@@ -31,6 +31,8 @@ interface Props {
   cover?: ImageMetadata;
   /** Imagens para o JSON-LD (compartilhamento 1200x630 e capa 16:9), em URL absoluta. */
   schemaImages?: string[];
+  /** Leituras do mesmo tema, para o leitor seguir dentro do site. */
+  related?: { href: string; title: string; description: string }[];
 }
 const {
   kind,
@@ -48,7 +50,16 @@ const {
   next,
   cover,
   schemaImages,
+  related = [],
 } = Astro.props;
+
+// Referência pronta para quem quiser citar o artigo num trabalho acadêmico ou projeto.
+const months = ['jan.', 'fev.', 'mar.', 'abr.', 'maio', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'];
+const d = pubDate;
+const pageUrl = new URL(path, Astro.site).href;
+const abntDate = `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+const citeAbnt = `VIEIRA, Samuel Terra. ${title}. samuelterra.dev, ${abntDate}. ${ui.availableAt}: ${pageUrl}. ${ui.accessedOn}: ${ui.accessPlaceholder}.`;
+const citeApa = `Vieira, S. T. (${d.getUTCFullYear()}, ${d.getUTCDate()} de ${months[d.getUTCMonth()].replace('.', '')}). ${title}. samuelterra.dev. ${pageUrl}`;
 
 const minutes = readingMinutes(body);
 const url = new URL(path, Astro.site).href;
@@ -114,6 +125,32 @@ const linkBox =
           topics={topics}
           footer={true}
         />
+
+        {
+          related.length > 0 && (
+            <nav aria-labelledby="related" class="mt-10">
+              <h2 id="related" class="label m-0 mt-0">{ui.related}</h2>
+              <ul class="m-0 mt-3 list-none p-0">
+                {related.map((r) => (
+                  <li class="border-t border-hairline-soft">
+                    <a href={r.href} class="block py-4 no-underline">
+                      <span class="display-sm block text-ink hover:text-signal-text">{r.title}</span>
+                      <span class="caption mt-1 block">{r.description}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )
+        }
+
+        <details class="mt-8 rounded-lg border border-hairline bg-paper-sunken px-4">
+          <summary class="label flex min-h-touch cursor-pointer items-center">{ui.cite}</summary>
+          <div class="space-y-3 pb-4">
+            <p class="m-0"><span class="label">{ui.citeAbnt}</span><br /><span class="body-sm text-ink-body select-all">{citeAbnt}</span></p>
+            <p class="m-0"><span class="label">{ui.citeApa}</span><br /><span class="body-sm text-ink-body select-all">{citeApa}</span></p>
+          </div>
+        </details>
 
         <aside class="mt-8 flex gap-4 rounded-lg border border-hairline bg-paper-raised p-5" aria-label={ui.aboutAuthor}>
           <Image src={avatar} alt={site.name} width={64} height={64} densities={[1, 2]} class="size-16 shrink-0 rounded-pill border border-hairline" />

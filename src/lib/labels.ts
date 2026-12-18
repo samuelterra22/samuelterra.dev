@@ -93,6 +93,13 @@ export const ui = {
   minutes: 'min',
   filters: 'Filtros',
   by: 'Por',
+  related: 'Leia também',
+  cite: 'Como citar este artigo',
+  citeAbnt: 'ABNT',
+  citeApa: 'APA',
+  accessedOn: 'Acesso em',
+  availableAt: 'Disponível em',
+  accessPlaceholder: '[data do seu acesso]',
   authorBio:
     'Engenheiro de software desde 2017 e mestre em Ciência da Computação pela UFLA. Escreve sobre arquitetura, Laravel e agentes de IA em produção.',
   aboutAuthor: 'Mais sobre o autor',

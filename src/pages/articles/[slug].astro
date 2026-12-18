@@ -1,21 +1,28 @@
 ---
 import { render } from 'astro:content';
 import Article from '@layouts/Article.astro';
-import { getArticles, articleHref, coverHref } from '@lib/content';
+import { getArticles, getReading, articleHref, coverHref } from '@lib/content';
 
 export async function getStaticPaths() {
   const articles = await getArticles();
+  const reading = await getReading();
   // "Próximo na fila": o artigo publicado logo antes deste (a lista vem do mais novo ao mais antigo).
   return articles.map((entry, i) => {
     const older = articles[i + 1];
+    // "Leia também": até três leituras que dividem tema com este artigo, mais novas primeiro.
+    const related = reading
+      .filter((r) => r.href !== articleHref(entry.id) && r.href !== (older && articleHref(older.id)))
+      .filter((r) => r.topics.some((t) => entry.data.topic.includes(t)))
+      .slice(0, 3)
+      .map((r) => ({ href: r.href, title: r.title, description: r.description }));
     return {
       params: { slug: entry.id },
-      props: { entry, next: older ? { href: articleHref(older.id), title: older.data.title } : undefined },
+      props: { entry, related, next: older ? { href: articleHref(older.id), title: older.data.title } : undefined },
     };
   });
 }
 
-const { entry, next } = Astro.props;
+const { entry, next, related } = Astro.props;
 const { Content, headings } = await render(entry);
 const path = articleHref(entry.id);
 const ogImage = new URL(`/og/${entry.id}.png`, Astro.site).href;
@@ -37,6 +44,7 @@ const ogImage = new URL(`/og/${entry.id}.png`, Astro.site).href;
   ogImage={ogImage}
   schemaImages={[ogImage, new URL(coverHref('article', entry.id), Astro.site).href]}
   next={next}
+  related={related}
   cover={entry.data.cover}
 >
   <Content />
