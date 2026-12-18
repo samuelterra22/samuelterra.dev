@@ -3,7 +3,8 @@
 // Celular: barra de progresso no topo, link de volta para Artigos, sumário recolhível acima do texto,
 // e no fim LinkedIn, "Próximo na fila" e "Voltar ao topo". Tudo sem JavaScript.
 // Recebe os dados do frontmatter e monta o JSON-LD (TechArticle + BreadcrumbList).
-import type { MarkdownHeading } from 'astro';
+import type { ImageMetadata, MarkdownHeading } from 'astro';
+import { Image } from 'astro:assets';
 import Base from './Base.astro';
 import MetaBar from '@components/MetaBar.astro';
 import Toc from '@components/Toc.astro';
@@ -25,6 +26,8 @@ interface Props {
   body: string;
   ogImage?: string;
   next?: { href: string; title: string };
+  /** Capa feita à mão. A automática aparece só nos cards, porque repete o título. */
+  cover?: ImageMetadata;
 }
 const {
   kind,
@@ -40,6 +43,7 @@ const {
   body,
   ogImage,
   next,
+  cover,
 } = Astro.props;
 
 const minutes = readingMinutes(body);
@@ -76,6 +80,13 @@ const linkBox =
         </a>
         {topics[0] && <p class="label mt-4 mb-0 text-signal-text">{topicLabels[topics[0]]}</p>}
         <h1 class="display-lg mt-3">{title}</h1>
+        {
+          cover && (
+            <div class="mt-6 overflow-hidden rounded-xl border border-hairline">
+              <Image src={cover} alt="" width={1200} height={675} widths={[600, 1200]} sizes="(min-width: 768px) 680px, 100vw" loading="eager" class="block aspect-video w-full object-cover" />
+            </div>
+          )
+        }
         <div class="mt-6">
           <MetaBar level={level} minutes={minutes} date={pubDate} topics={topics} />
         </div>

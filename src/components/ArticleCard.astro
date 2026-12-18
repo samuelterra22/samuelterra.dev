@@ -1,8 +1,8 @@
 ---
 // Item de leitura em duas formas.
-// card: capa 16:9 quando o artigo tem (sem capa, o card fica só com o texto), rótulo do tema,
+// card: capa 16:9 (a feita à mão, ou a automática de /covers), rótulo do tema,
 //       título e data. Usado na grade de três da Home e no destaque da página Artigos.
-// row:  sem imagem, para a fila da página Artigos e das páginas de tema e nível.
+// row:  texto à esquerda e miniatura da capa à direita, para a fila da página Artigos e das páginas de tema e nível.
 // O título inteiro é o link; o resto do card não é clicável, para o leitor de tela ler um link só.
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
@@ -20,6 +20,8 @@ interface Props {
   topics?: Topic[];
   series?: string;
   cover?: ImageMetadata;
+  /** Capa automática (PNG gerado na build); usada quando não há `cover`. */
+  coverSrc?: string;
   variant?: 'card' | 'row';
   headingLevel?: 'h2' | 'h3';
 }
@@ -34,6 +36,7 @@ const {
   topics = [],
   series,
   cover,
+  coverSrc,
   variant = 'row',
   headingLevel = 'h3',
 } = Astro.props;
@@ -54,6 +57,16 @@ const kicker = [topics[0] ? topicLabels[topics[0]] : kindLabels[kind], `${minute
           sizes="(min-width: 1024px) 380px, 100vw"
           class="block aspect-video w-full border-b border-hairline object-cover"
         />
+      ) : coverSrc ? (
+        <img
+          src={coverSrc}
+          alt=""
+          width={1200}
+          height={675}
+          loading="lazy"
+          decoding="async"
+          class="block aspect-video w-full border-b border-hairline object-cover"
+        />
       ) : null}
       <div class="flex flex-1 flex-col p-5">
         <p class="label m-0 text-signal-text">{kicker}</p>
@@ -71,7 +84,8 @@ const kicker = [topics[0] ? topicLabels[topics[0]] : kindLabels[kind], `${minute
       </div>
     </article>
   ) : (
-    <article class="group relative border-t border-hairline-soft py-5">
+    <article class="group relative grid grid-cols-[minmax(0,1fr)_auto] gap-4 border-t border-hairline-soft py-5 sm:gap-6">
+      <div>
       <p class="label m-0">
         <span class="text-signal-text">{kicker}</span>
         {series && <span class="normal-case tracking-normal"> &middot; série {series}</span>}
@@ -87,6 +101,16 @@ const kicker = [topics[0] ? topicLabels[topics[0]] : kindLabels[kind], `${minute
         <span class="text-hairline" aria-hidden="true">&middot;</span>
         <Level level={level} />
       </div>
+      </div>
+      {(cover || coverSrc) && (
+        <div class="w-24 shrink-0 self-start overflow-hidden rounded-md border border-hairline sm:w-48">
+          {cover ? (
+            <Image src={cover} alt="" width={384} height={216} class="block aspect-video w-full object-cover" />
+          ) : (
+            <img src={coverSrc} alt="" width={1200} height={675} loading="lazy" decoding="async" class="block aspect-video w-full object-cover" />
+          )}
+        </div>
+      )}
     </article>
   )
 }

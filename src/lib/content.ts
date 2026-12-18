@@ -15,6 +15,7 @@ const byNewest = (
 export const articleHref = (slug: string) => `/articles/${slug}`;
 export const noteHref = (slug: string) => `/articles/notes/${slug}`;
 export const pathHref = (slug: string) => `/articles/paths/${slug}`;
+export const coverHref = (kind: Kind, slug: string) => `/covers/${kind}/${slug}.png`;
 export const projectHref = (slug: string) => `/projects/${slug}`;
 
 export const getArticles = async () =>
@@ -38,6 +39,9 @@ export const getPublications = async () =>
 // Forma unificada para as listas (Home, Artigos, temas, niveis).
 export interface ReadingItem {
   kind: Kind;
+  slug: string;
+  /** Capa automática gerada na build (src/pages/covers); vale quando `cover` não existe. */
+  coverSrc: string;
   href: string;
   title: string;
   description: string;
@@ -53,6 +57,8 @@ const toItem = (kind: Kind, href: (s: string) => string) => (
   e: CollectionEntry<'articles' | 'notes' | 'paths'>,
 ): ReadingItem => ({
   kind,
+  slug: e.id,
+  coverSrc: coverHref(kind, e.id),
   href: href(e.id),
   title: e.data.title,
   description: e.data.description,

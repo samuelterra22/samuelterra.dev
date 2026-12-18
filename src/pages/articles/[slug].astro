@@ -36,6 +36,7 @@ const ogImage = new URL(`/og/${entry.id}.png`, Astro.site).href;
   body={entry.body ?? ''}
   ogImage={ogImage}
   next={next}
+  cover={entry.data.cover}
 >
   <Content />
 </Article>
