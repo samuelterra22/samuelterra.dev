@@ -21,12 +21,12 @@ import coreAndEdges from '../../assets/articles/n8n-or-code/core-and-edges.png';
 <ForBeginners>
 O n8n é uma ferramenta em que você monta automações ligando caixinhas na tela, sem escrever código. Um agente de IA de atendimento é um programa que lê a mensagem do cliente, consulta um modelo de linguagem e responde sozinho.
 A dúvida deste artigo é onde montar cada pedaço desse agente: na ferramenta visual ou num sistema escrito em código.
-A resposta muda o quanto o atendimento erra quando o movimento aumenta.
+Escolher errado aparece como duas respostas para a mesma pessoa ou um horário marcado duas vezes, e quase sempre no dia de agenda cheia.
 </ForBeginners>
 
 ## Contexto
 
-Há alguns meses, boa parte do meu trabalho passou a ser automação de atendimento no WhatsApp. Comecei com Typebot e Evolution API num atendimento real e, a partir dele, passei a desenhar agentes de IA para outros negócios.
+Há alguns meses, boa parte do meu trabalho passou a ser automação de atendimento no WhatsApp. Comecei pelo atendimento da [Positivamente Clínica de Especialidades](https://clinicapositivamente.com.br), com Typebot e Evolution API, e a partir dele passei a desenhar agentes de IA para outros negócios.
 
 Nesse processo, analisei vários fluxos de agente de IA construídos no n8n, inclusive templates bastante populares, vendidos como "prontos para produção". Terminei com uma opinião que talvez incomode os dois lados.
 
@@ -169,7 +169,38 @@ public function handle(): void
 
 Cada mensagem agenda a própria execução, mas só a última de fato responde. Se a pessoa continuar digitando, a janela de 8 segundos se renova sozinha.
 
-O comportamento fica coberto por teste automatizado, algo difícil de garantir num fluxo visual.
+O que faz diferença é poder provar isso. O teste abaixo, em Pest, simula as quatro mensagens, roda os quatro jobs e confere que o agente foi chamado uma vez só. O segundo teste reenvia o mesmo evento e confere que nada é processado em dobro.
+
+```php title="tests/Feature/ResponderConversaTest.php"
+use App\Jobs\ResponderConversa;
+use App\Services\Agente;
+use Illuminate\Support\Facades\Queue;
+
+it('responde uma vez quando a pessoa manda quatro mensagens seguidas', function () {
+    Queue::fake();
+    $agente = $this->spy(Agente::class);
+
+    foreach (['oi', 'queria marcar', 'pra semana que vem', 'de manhã'] as $i => $texto) {
+        $this->postJson('/webhook/whatsapp', mensagem(id: "wamid.{$i}", texto: $texto))->assertOk();
+    }
+
+    Queue::assertPushed(ResponderConversa::class, 4);
+    Queue::pushed(ResponderConversa::class)->each(fn ($job) => app()->call([$job, 'handle']));
+
+    $agente->shouldHaveReceived('responder')->once();
+});
+
+it('ignora o reenvio do mesmo evento pelo provedor', function () {
+    Queue::fake();
+
+    $this->postJson('/webhook/whatsapp', mensagem(id: 'wamid.1', texto: 'oi'))->assertOk();
+    $this->postJson('/webhook/whatsapp', mensagem(id: 'wamid.1', texto: 'oi'))->assertOk();
+
+    Queue::assertPushed(ResponderConversa::class, 1);
+});
+```
+
+O `mensagem()` é um helper do próprio teste que monta o corpo do webhook no formato da API. Com esses dois testes na esteira, qualquer mudança que volte a duplicar resposta quebra o build antes de chegar ao cliente, e esse é o tipo de garantia que eu não consegui ter num fluxo visual.
 
 ## A regra que ficou
 
@@ -181,11 +212,9 @@ E você, como tem dividido isso? Já levou algum agente feito em ferramenta visu
 
 ## O que eu faria diferente
 
-{/* confirmar: esta seção resume a experiência de Samuel; ajustar se o caminho real foi outro. */}
-
 Eu teria escrito os testes das regras críticas antes de montar o primeiro fluxo. "Não marcar fora do expediente" é uma frase que cabe num teste de poucas linhas, e foi justamente o tipo de regra que encontrei solta dentro de prompts.
 
-Também teria separado desde o primeiro dia a pausa da IA como estado do sistema, com prazo e responsável. Tratada como detalhe do fluxo, ela vira o bloqueio de dois meses que ninguém lembra de desfazer.
+Também teria tratado desde o primeiro dia a pausa da IA como estado do sistema, com prazo e responsável. Tratada como detalhe do fluxo, ela vira o bloqueio de dois meses que ninguém lembra de desfazer.
 
 ## Para estudar mais
 
