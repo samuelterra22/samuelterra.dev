@@ -8,7 +8,9 @@
     "build": "astro build",
     "postbuild": "pagefind --site dist",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "check:site": "node scripts/check-site.mjs",
+    "gate": "astro check && npm run build && node scripts/check-site.mjs"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",

@@ -1,0 +1,27 @@
+# Gate de qualidade: roda em todo pull request e em todo push na master.
+# Só entra no ar o que passa aqui com o check verde (ver docs/quality.md).
+name: quality
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Tipos e schema do conteúdo
+        run: npx astro check
+      - name: Build (gera páginas, capas, imagens de compartilhamento e índice de busca)
+        run: npm run build
+      - name: SEO, links, imagens, peso e conteúdo
+        run: node scripts/check-site.mjs
+      - name: Lighthouse no celular (desempenho, acessibilidade, boas práticas e SEO)
+        run: npx -y @lhci/cli@0.15.x autorun

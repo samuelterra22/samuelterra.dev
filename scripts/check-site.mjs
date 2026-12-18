@@ -1,0 +1,144 @@
+// Gate de qualidade do site, sem dependência: roda sobre dist/ depois do build e sobre o conteúdo publicado.
+// Falha (exit 1) em qualquer erro; avisos só aparecem no log.
+// Uso: npm run build && node scripts/check-site.mjs
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { join, relative, extname } from 'node:path';
+
+const DIST = 'dist';
+const CONTENT = 'src/content';
+const errors = [];
+const warnings = [];
+const err = (where, msg) => errors.push(`${where}: ${msg}`);
+const warn = (where, msg) => warnings.push(`${where}: ${msg}`);
+
+const walk = (dir) =>
+  readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+
+// ---------- 1. Páginas geradas ----------
+const pages = walk(DIST).filter((f) => f.endsWith('.html') && !f.includes('pagefind'));
+const titles = new Map();
+const descriptions = new Map();
+const KB = 1024;
+
+const attr = (tag, name) => tag.match(new RegExp(`\\s${name}=["']([^"']*)["']`, 'i'))?.[1];
+const meta = (html, key) => {
+  const tag = html.match(new RegExp(`<meta[^>]+(?:name|property)=["']${key}["'][^>]*>`, 'i'))?.[0];
+  return tag ? attr(tag, 'content') : undefined;
+};
+
+const fileForHref = (href) => {
+  const path = decodeURI(href.split('#')[0].split('?')[0]);
+  if (!path || path === '/') return join(DIST, 'index.html');
+  const base = join(DIST, path);
+  return [base, `${base}.html`, join(base, 'index.html')].find((p) => existsSync(p) && statSync(p).isFile());
+};
+
+for (const file of pages) {
+  const where = relative(DIST, file);
+  const html = readFileSync(file, 'utf8');
+  const is404 = where === '404.html';
+
+  if (!/<html[^>]+lang="pt-BR"/.test(html)) err(where, 'falta lang="pt-BR"');
+
+  const h1 = html.match(/<h1[\s>]/g)?.length ?? 0;
+  if (h1 !== 1) err(where, `${h1} h1 (precisa de exatamente 1)`);
+
+  const title = html.match(/<title>([^<]*)<\/title>/)?.[1]?.trim();
+  if (!title) err(where, 'sem <title>');
+  else if (!is404) {
+    if (titles.has(title)) err(where, `title repetido de ${titles.get(title)}`);
+    titles.set(title, where);
+    if (title.length > 70) warn(where, `title com ${title.length} caracteres (o Google corta perto de 60)`);
+  }
+
+  const desc = meta(html, 'description');
+  if (!desc) err(where, 'sem meta description');
+  else if (!is404) {
+    if (descriptions.has(desc)) err(where, `description repetida de ${descriptions.get(desc)}`);
+    descriptions.set(desc, where);
+    if (desc.length < 50 || desc.length > 160) err(where, `description com ${desc.length} caracteres (50 a 160)`);
+  }
+
+  if (!is404) {
+    if (!/<link[^>]+rel="canonical"/.test(html)) err(where, 'sem canonical');
+    if (!meta(html, 'og:image')) err(where, 'sem og:image');
+    if (!meta(html, 'og:title')) err(where, 'sem og:title');
+
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    const types = [];
+    for (const b of blocks) {
+      try {
+        const data = JSON.parse(b);
+        (Array.isArray(data) ? data : [data]).forEach((d) => types.push(d['@type']));
+      } catch {
+        err(where, 'JSON-LD inválido');
+      }
+    }
+    if (!types.includes('BreadcrumbList')) err(where, 'JSON-LD sem BreadcrumbList');
+    if (/^articles\/(?!topic|level|paths|glossary|index)[^/]+\/index\.html$/.test(where) && !types.includes('TechArticle'))
+      err(where, 'artigo sem JSON-LD TechArticle');
+  }
+
+  // Imagens: alt presente (vazio vale para decorativa) e dimensões declaradas, para não mexer o layout.
+  for (const img of html.match(/<img\b[^>]*>/g) ?? []) {
+    if (!/\salt(=|\s|>)/.test(img)) err(where, `imagem sem alt: ${attr(img, 'src')}`);
+    if (!attr(img, 'width') || !attr(img, 'height')) err(where, `imagem sem width/height: ${attr(img, 'src')}`);
+  }
+
+  // Links internos que não levam a lugar nenhum.
+  for (const m of html.matchAll(/<a\b[^>]*\shref="(\/[^"]*)"/g)) {
+    const href = m[1];
+    if (href.startsWith('//') || href.startsWith('/pagefind')) continue;
+    if (!fileForHref(href)) err(where, `link interno quebrado: ${href}`);
+  }
+
+  // Links externos abertos em nova aba sem proteção.
+  for (const a of html.match(/<a\b[^>]*target="_blank"[^>]*>/g) ?? [])
+    if (!/rel="[^"]*noopener/.test(a)) err(where, `target=_blank sem rel=noopener: ${attr(a, 'href')}`);
+
+  const size = statSync(file).size;
+  if (size > 150 * KB) warn(where, `HTML com ${Math.round(size / KB)} KB`);
+}
+
+// ---------- 2. Peso dos arquivos estáticos ----------
+const budgets = { '.png': 250, '.jpg': 250, '.webp': 200, '.avif': 200, '.woff2': 120, '.css': 60, '.js': 60 };
+for (const f of walk(DIST)) {
+  if (f.includes('pagefind')) continue;
+  const limit = budgets[extname(f)];
+  const kb = statSync(f).size / KB;
+  if (limit && kb > limit) err(relative(DIST, f), `${Math.round(kb)} KB (limite ${limit} KB para ${extname(f)})`);
+}
+
+// ---------- 3. Conteúdo publicado ----------
+const marks = [
+  [/[—–]/, 'travessão'],
+  [/…/, 'reticências em um caractere'],
+  [/[‘’“”]/, 'aspas curvas'],
+  [/[\u00a0\u200b]/, 'espaço invisível'],
+  [/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u, 'emoji'],
+];
+for (const file of walk(CONTENT).filter((f) => f.endsWith('.mdx') && !f.split('/').pop().startsWith('_'))) {
+  const where = relative('.', file);
+  const text = readFileSync(file, 'utf8');
+  if (/^draft:\s*true/m.test(text)) continue;
+  const body = text.replace(/^---[\s\S]*?---/, '').replace(/```[\s\S]*?```/g, '');
+
+  for (const [re, name] of marks) if (re.test(body)) err(where, `marca de texto de máquina: ${name}`);
+
+  if (file.includes('/articles/')) {
+    for (const piece of ['**Em uma frase.**', '<ForBeginners>', '<PlainWords', '## O que eu faria diferente', '## Para estudar mais'])
+      if (!text.includes(piece)) err(where, `falta ${piece}`);
+    if (/\{\/\*\s*confirmar:/.test(text)) err(where, 'ainda tem comentário "confirmar:" pendente');
+    const words = body.split(/\s+/).filter(Boolean).length;
+    if (words < 1000) warn(where, `${words} palavras (o formato pede 1.200 a 3.000)`);
+  }
+}
+
+// ---------- Resultado ----------
+for (const w of warnings) console.log(`aviso  ${w}`);
+for (const e of errors) console.log(`ERRO   ${e}`);
+console.log(`\n${pages.length} páginas, ${errors.length} erros, ${warnings.length} avisos.`);
+process.exit(errors.length ? 1 : 0);
