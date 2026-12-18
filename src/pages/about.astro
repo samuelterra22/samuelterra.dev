@@ -3,14 +3,14 @@ import { Image } from 'astro:assets';
 import Base from '@layouts/Base.astro';
 import avatar from '@assets/brand/avatar.png';
 import { site } from '@lib/labels';
-import { person, breadcrumbs } from '@lib/seo';
+import { profilePage, breadcrumbs } from '@lib/seo';
 
 const title = 'Sobre';
 const description =
   'Samuel Terra Vieira, engenheiro de software e mestre em Ciência da Computação em Lavras. Carreira, formação, pesquisa, ensino e código aberto.';
 
 const jsonLd = [
-  person(),
+  profilePage(),
   breadcrumbs([
     { name: 'Início', path: '/' },
     { name: 'Sobre', path: '/about' },

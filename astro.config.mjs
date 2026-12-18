@@ -1,5 +1,27 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { readdirSync, readFileSync } from 'node:fs';
+
+// lastmod do sitemap: data de atualização (ou de publicação) de cada leitura, lida do frontmatter.
+// Ajuda o Google a saber o que mudou sem recrawlear o site inteiro.
+const lastmodByPath = (() => {
+  const map = new Map();
+  const dirs = { articles: '/articles/', notes: '/articles/notes/', paths: '/articles/paths/' };
+  for (const [dir, prefix] of Object.entries(dirs)) {
+    let files = [];
+    try {
+      files = readdirSync(`./src/content/${dir}`).filter((f) => f.endsWith('.mdx') && !f.startsWith('_'));
+    } catch {
+      continue;
+    }
+    for (const f of files) {
+      const fm = readFileSync(`./src/content/${dir}/${f}`, 'utf8').split('---')[1] ?? '';
+      const date = fm.match(/^updatedDate:\s*(\S+)/m)?.[1] ?? fm.match(/^pubDate:\s*(\S+)/m)?.[1];
+      if (date) map.set(prefix + f.replace(/\.mdx$/, ''), new Date(date).toISOString());
+    }
+  }
+  return map;
+})();
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import expressiveCode from 'astro-expressive-code';
@@ -48,6 +70,11 @@ export default defineConfig({
     mdx(),
     sitemap({
       filter: (page) => !page.includes('/404'),
+      serialize: (item) => {
+        const path = new URL(item.url).pathname.replace(/\/$/, '');
+        const lastmod = lastmodByPath.get(path);
+        return lastmod ? { ...item, lastmod } : item;
+      },
     }),
   ],
 

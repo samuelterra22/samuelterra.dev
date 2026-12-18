@@ -8,7 +8,8 @@ import { Image } from 'astro:assets';
 import Base from './Base.astro';
 import MetaBar from '@components/MetaBar.astro';
 import Toc from '@components/Toc.astro';
-import { readingMinutes, topicLabels, ui, type Level, type Topic } from '@lib/labels';
+import avatar from '@assets/brand/avatar.png';
+import { readingMinutes, site, topicLabels, ui, type Level, type Topic } from '@lib/labels';
 import { techArticle, breadcrumbs } from '@lib/seo';
 
 interface Props {
@@ -28,6 +29,8 @@ interface Props {
   next?: { href: string; title: string };
   /** Capa feita à mão. A automática aparece só nos cards, porque repete o título. */
   cover?: ImageMetadata;
+  /** Imagens para o JSON-LD (compartilhamento 1200x630 e capa 16:9), em URL absoluta. */
+  schemaImages?: string[];
 }
 const {
   kind,
@@ -44,6 +47,7 @@ const {
   ogImage,
   next,
   cover,
+  schemaImages,
 } = Astro.props;
 
 const minutes = readingMinutes(body);
@@ -59,7 +63,7 @@ const trail = [
 ];
 
 const jsonLd = [
-  techArticle({ title, description, path, pubDate, updatedDate, image: ogImage }),
+  techArticle({ title, description, path, pubDate, updatedDate, image: schemaImages ?? ogImage }),
   breadcrumbs(trail),
 ];
 const linkBox =
@@ -80,6 +84,10 @@ const linkBox =
         </a>
         {topics[0] && <p class="label mt-4 mb-0 text-signal-text">{topicLabels[topics[0]]}</p>}
         <h1 class="display-lg mt-3">{title}</h1>
+        <a href="/about" rel="author" class="mt-5 inline-flex min-h-touch items-center gap-3 text-ink-body no-underline hover:text-ink">
+          <Image src={avatar} alt="" width={36} height={36} densities={[1, 2]} class="size-9 rounded-pill border border-hairline" />
+          <span class="text-[15px]">{ui.by} <span class="font-semibold text-ink">{site.name}</span></span>
+        </a>
         {
           cover && (
             <div class="mt-6 overflow-hidden rounded-xl border border-hairline">
@@ -106,6 +114,15 @@ const linkBox =
           topics={topics}
           footer={true}
         />
+
+        <aside class="mt-8 flex gap-4 rounded-lg border border-hairline bg-paper-raised p-5" aria-label={ui.aboutAuthor}>
+          <Image src={avatar} alt={site.name} width={64} height={64} densities={[1, 2]} class="size-16 shrink-0 rounded-pill border border-hairline" />
+          <div>
+            <p class="m-0 font-semibold text-ink">{site.name}</p>
+            <p class="caption mt-1 mb-2">{ui.authorBio}</p>
+            <a href="/about" rel="author" class="meta inline-flex min-h-touch items-center text-signal-text no-underline hover:underline sm:min-h-0">{ui.aboutAuthor} &rarr;</a>
+          </div>
+        </aside>
 
         <div class="mt-6 flex flex-wrap gap-3">
           <a href={linkedin ?? shareLinkedin} class={linkBox} rel="noopener">

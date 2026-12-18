@@ -92,6 +92,10 @@ export const ui = {
   readingTime: 'min de leitura',
   minutes: 'min',
   filters: 'Filtros',
+  by: 'Por',
+  authorBio:
+    'Engenheiro de software desde 2017 e mestre em Ciência da Computação pela UFLA. Escreve sobre arquitetura, Laravel e agentes de IA em produção.',
+  aboutAuthor: 'Mais sobre o autor',
   searchPlaceholder: 'Buscar nos artigos',
   searchClear: 'Limpar',
   searchEmpty: 'Nada encontrado para [SEARCH]',

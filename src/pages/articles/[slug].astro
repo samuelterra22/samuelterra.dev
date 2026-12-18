@@ -1,7 +1,7 @@
 ---
 import { render } from 'astro:content';
 import Article from '@layouts/Article.astro';
-import { getArticles, articleHref } from '@lib/content';
+import { getArticles, articleHref, coverHref } from '@lib/content';
 
 export async function getStaticPaths() {
   const articles = await getArticles();
@@ -35,6 +35,7 @@ const ogImage = new URL(`/og/${entry.id}.png`, Astro.site).href;
   headings={headings}
   body={entry.body ?? ''}
   ogImage={ogImage}
+  schemaImages={[ogImage, new URL(coverHref('article', entry.id), Astro.site).href]}
   next={next}
   cover={entry.data.cover}
 >

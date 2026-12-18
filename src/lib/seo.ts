@@ -14,13 +14,33 @@ export const person = () => ({
   name: site.name,
   url: site.url,
   jobTitle: 'Engenheiro de software',
-  image: `${site.url}/og/default.png`,
+  image: `${site.url}/samuel-terra-vieira.jpg`,
+  description: site.intro,
   alumniOf: [
     { '@type': 'CollegeOrUniversity', name: 'Universidade Federal de Lavras (UFLA)' },
     { '@type': 'CollegeOrUniversity', name: 'Instituto Federal de Minas Gerais, Campus Formiga' },
   ],
   knowsAbout: ['Engenharia de software', 'Laravel', 'FilamentPHP', 'Agentes de IA', 'Arquitetura de software'],
   sameAs,
+});
+
+// Autor embutido em cada artigo: nome, página de perfil e perfis externos, como o Google recomenda
+// (author.name só com o nome, author.url apontando para a página sobre a pessoa).
+const authorRef = () => ({
+  '@type': 'Person',
+  '@id': personId,
+  name: site.name,
+  url: `${site.url}/about`,
+  sameAs,
+});
+
+// ProfilePage: só em /about, a página cujo assunto principal é o autor.
+export const profilePage = () => ({
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  url: `${site.url}/about`,
+  inLanguage: 'pt-BR',
+  mainEntity: { ...person(), '@context': undefined },
 });
 
 // WebSite: só na home. Liga o site ao autor e declara o idioma.
@@ -52,7 +72,7 @@ interface ArticleData {
   path: string;
   pubDate: Date;
   updatedDate?: Date;
-  image?: string;
+  image?: string | string[];
 }
 
 // TechArticle: artigos e notas. author referencia a mesma Person.
@@ -67,8 +87,8 @@ export const techArticle = (a: ArticleData) => ({
   datePublished: a.pubDate.toISOString().slice(0, 10),
   dateModified: (a.updatedDate ?? a.pubDate).toISOString().slice(0, 10),
   ...(a.image ? { image: a.image } : {}),
-  author: { '@id': personId },
-  publisher: { '@id': personId },
+  author: authorRef(),
+  publisher: authorRef(),
 });
 
 interface PublicationData {
