@@ -28,15 +28,16 @@ Você fornece: nível, minutos de leitura, data de publicação (ISO) e a lista 
 
 ## ArticleCard
 
-Item de lista da página Artigos e da Home: tipo em `label`, título em `display-sm`, frase-resumo em `body-sm` e metadados em `meta`, separado por `hairline`.
+Item de leitura em duas formas. `card`: capa 16:9 quando o artigo tem `cover`, rótulo do tema com os minutos em `label` `signal-text`, título em `display-sm`, frase-resumo em `caption` e data com nível em `meta`, sobre `paper-raised` com borda `hairline` e `radius-lg`. `row`: a mesma informação sem imagem, separada por `hairline-soft`.
 
-Você fornece: tipo (artigo, nota, trilha, projeto), série opcional, título, frase-resumo, nível, minutos e data. O card não recebe imagem.
+- Home: grade de três `card` (uma coluna no celular, duas no tablet). Página Artigos: o mais recente em `card` e a fila em `row`. Páginas de tema e nível: só `row`.
+- O título é o único link; a área do card inteiro é clicável pelo pseudoelemento do link, sem aninhar links.
+- Sem capa, o card fica só com o texto; nunca invente imagem.
+- Rascunho (`draft: true`) nunca entra na lista.
 
-- É lista, não grade: os cards empilham com `hairline` entre eles e nunca ficam lado a lado, nem no desktop. Artigo se escolhe pelo título, e o título precisa da largura inteira.
-- O título inteiro é o link. Ao passar o mouse aparece o sublinhado em `signal` a 4px; nada mais muda.
-- Frase-resumo em uma linha, no máximo duas. Se não cabe, o problema é a frase.
-- Na Home mostre três itens e o link "Todos os artigos" abaixo, em `Button` de texto. Na página Artigos a lista é completa, com os filtros acima.
-- Rascunho (`draft: true` no frontmatter) nunca entra na lista, nem em desenvolvimento.
+## ProjectCard
+
+Card de projeto em `warm-tint` com borda `warm-line`: ano e status em `label` `warm-text`, título, frase-resumo e até três itens da stack em `meta`. A cor laranja separa "o que eu construí" de "o que eu escrevi". Home: dois, lado a lado a partir de 640px. Página Projetos: grade de dois.
 
 ## ForBeginners
 
@@ -65,7 +66,7 @@ Você fornece: o termo (`term="estado compartilhado"`) e o texto de uma ou duas 
 
 ## CodeBlock
 
-Bloco de código sobre `paper-sunken`, com nome do arquivo e linguagem no cabeçalho, botão de copiar e linha destacada em `signal-tint`.
+Bloco de código sobre `signal-tint`, com nome do arquivo e linguagem no cabeçalho, botão de copiar e linha destacada em `signal-tint`.
 
 Você fornece: o código, a linguagem, o nome do arquivo (opcional) e as linhas a destacar (opcional). No site o bloco é gerado pelo expressive-code com este tema; o preview mostra a aparência alvo.
 
@@ -78,16 +79,11 @@ Você fornece: o código, a linguagem, o nome do arquivo (opcional) e as linhas 
 
 ## Button
 
-Três ações, do mais ao menos pesado: botão primário em `ink` sobre `paper`, botão secundário com contorno `hairline`, e link de texto em `signal-text`.
+Quatro variantes: `primary` (`signal` com texto `on-signal`), `secondary` (contorno `hairline`), `warm` (só para seguir e assinar) e `text` (link em `signal-text`). Alvo de toque mínimo de 44px.
 
-Você fornece: o texto, o destino e, se houver, a seta "→" como caractere ao final (nunca ícone). O componente não recebe cor; a hierarquia é fixa.
-
-- Primário: um por tela, no máximo. Na Home é "Todos os artigos"; na página de contato é "Mandar mensagem".
-- Secundário: ações de apoio ("Contato", "Baixar PDF"). Pode haver dois lado a lado.
-- Link de texto: toda ação dentro de texto corrido e nos rodapés de seção ("4 publicações →"). O sublinhado em `signal` aparece ao passar o mouse; no corpo do artigo o sublinhado é permanente, em `hairline`, e vira `signal` no hover.
-- Texto em caixa de frase, verbo no infinitivo ou substantivo; nunca "Clique aqui".
-- Foco visível em `signal`, 2px, deslocado 2px. Hover muda só a cor; nada cresce ou se move.
-- Não existe botão em `signal`. O sinal não vira ação.
+- Primário: um por tela, no máximo. Com `block`, ocupa a largura toda no celular.
+- Texto em caixa de frase, verbo no infinitivo ou substantivo; nunca "Clique aqui". A seta "→" é caractere, nunca ícone.
+- Hover muda só a cor; nada cresce ou se move.
 
 ## PostCover
 

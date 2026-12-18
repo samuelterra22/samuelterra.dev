@@ -1,6 +1,6 @@
 # samuelterra.dev
 
-Site pessoal de Samuel Terra Vieira: Astro 6 estático, MDX, Tailwind v4, conteúdo em `src/content`, fontes Source servidas do próprio domínio. Substituiu uma página única em outubro de 2026; o site antigo está na branch `legacy`.
+Site pessoal de Samuel Terra Vieira: Astro 6 estático, MDX, Tailwind v4, conteúdo em `src/content`, fontes Inter e JetBrains Mono servidas do próprio domínio (design system v3, escuro). Substituiu uma página única em outubro de 2026; o site antigo está na branch `legacy`.
 
 Antes de qualquer coisa, leia o que o pedido exige:
 
