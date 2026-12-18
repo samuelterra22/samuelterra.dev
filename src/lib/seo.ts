@@ -14,7 +14,24 @@ export const person = () => ({
   name: site.name,
   url: site.url,
   jobTitle: 'Engenheiro de software',
+  image: `${site.url}/og/default.png`,
+  alumniOf: [
+    { '@type': 'CollegeOrUniversity', name: 'Universidade Federal de Lavras (UFLA)' },
+    { '@type': 'CollegeOrUniversity', name: 'Instituto Federal de Minas Gerais, Campus Formiga' },
+  ],
+  knowsAbout: ['Engenharia de software', 'Laravel', 'FilamentPHP', 'Agentes de IA', 'Arquitetura de software'],
   sameAs,
+});
+
+// WebSite: só na home. Liga o site ao autor e declara o idioma.
+export const website = () => ({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${site.url}/#website`,
+  name: site.domain,
+  url: site.url,
+  inLanguage: 'pt-BR',
+  author: { '@id': personId },
 });
 
 // BreadcrumbList: em toda pagina. items na ordem, do raiz ate a atual.
@@ -45,6 +62,8 @@ export const techArticle = (a: ArticleData) => ({
   headline: a.title,
   description: a.description,
   url: new URL(a.path, site.url).href,
+  mainEntityOfPage: new URL(a.path, site.url).href,
+  inLanguage: 'pt-BR',
   datePublished: a.pubDate.toISOString().slice(0, 10),
   dateModified: (a.updatedDate ?? a.pubDate).toISOString().slice(0, 10),
   ...(a.image ? { image: a.image } : {}),

@@ -45,12 +45,61 @@ export const publicationTypeLabels: Record<PublicationType, string> = {
   other: 'Outro',
 };
 
+// Menu principal: quatro itens, sempre visíveis, inclusive no celular. Contato fica no rodapé.
+export const projectStatusLabels = {
+  active: 'em andamento',
+  done: 'concluído',
+  paused: 'pausado',
+} as const;
+
 export const navLabels = {
   '/articles': 'Artigos',
   '/projects': 'Projetos',
   '/research': 'Pesquisa',
   '/about': 'Sobre',
-  '/contact': 'Contato',
+} as const;
+
+// Textos de interface usados pelos layouts e componentes.
+export const ui = {
+  skipToContent: 'Pular para o conteúdo',
+  mainNav: 'Principal',
+  toggleTheme: 'Alternar tema claro e escuro',
+  contact: 'Contato',
+  rss: 'RSS',
+  footerCredit: 'mestre em Ciência da Computação (UFLA)',
+  homeKicker: 'Agentes de IA em produção',
+  homeIntro:
+    'Engenheiro de software e mestre em Ciência da Computação. Escrevo sobre arquitetura, Laravel e o que acontece quando um agente de IA sai do piloto e vai atender gente de verdade.',
+  readArticles: 'Ler os artigos',
+  aboutMe: 'Sobre mim',
+  seeAll: 'Ver todos',
+  allArticles: 'Todos os artigos',
+  allProjects: 'Todos os projetos',
+  recentArticles: 'Artigos',
+  projects: 'Projetos',
+  openSource: 'Código aberto',
+  backToArticles: 'Artigos',
+  toc: 'Neste artigo',
+  readingProgress: 'Progresso de leitura',
+  copyLink: 'Copiar link',
+  copied: 'Copiado',
+  shareLinkedin: 'LinkedIn',
+  backToTop: 'Voltar ao topo',
+  nextInQueue: 'Próximo na fila',
+  linkedinDiscussion: 'Discussão no LinkedIn',
+  published: 'publicado',
+  updated: 'atualizado',
+  readingTime: 'min de leitura',
+  minutes: 'min',
+  filters: 'Filtros',
+  searchPlaceholder: 'Buscar nos artigos',
+  searchClear: 'Limpar',
+  searchEmpty: 'Nada encontrado para [SEARCH]',
+  topic: 'Tema',
+  level: 'Nível',
+  type: 'Tipo',
+  published_count: 'publicados',
+  nothingYet: 'Ainda não há nada publicado aqui.',
 } as const;
 
 export const site = {

@@ -5,10 +5,17 @@ import { getArticles, articleHref } from '@lib/content';
 
 export async function getStaticPaths() {
   const articles = await getArticles();
-  return articles.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+  // "Próximo na fila": o artigo publicado logo antes deste (a lista vem do mais novo ao mais antigo).
+  return articles.map((entry, i) => {
+    const older = articles[i + 1];
+    return {
+      params: { slug: entry.id },
+      props: { entry, next: older ? { href: articleHref(older.id), title: older.data.title } : undefined },
+    };
+  });
 }
 
-const { entry } = Astro.props;
+const { entry, next } = Astro.props;
 const { Content, headings } = await render(entry);
 const path = articleHref(entry.id);
 const ogImage = new URL(`/og/${entry.id}.png`, Astro.site).href;
@@ -28,6 +35,7 @@ const ogImage = new URL(`/og/${entry.id}.png`, Astro.site).href;
   headings={headings}
   body={entry.body ?? ''}
   ogImage={ogImage}
+  next={next}
 >
   <Content />
 </Article>

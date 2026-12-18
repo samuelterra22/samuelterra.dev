@@ -1,25 +1,27 @@
 ---
-// Tres acoes, do mais ao menos pesado (docs/components.md):
-// primary = ink sobre paper; secondary = contorno hairline; text = link em signal-text.
-// O componente nao recebe cor: a hierarquia e fixa pela variante.
+// Quatro ações, do mais ao menos pesado (docs/components.md):
+// primary = signal com on-signal; secondary = contorno hairline; warm = só para seguir e assinar;
+// text = link em signal-text. O componente não recebe cor: a hierarquia é fixa pela variante.
+// Alvo de toque mínimo de 44px; no celular, primary e secondary podem ocupar a largura toda (block).
 interface Props {
   href?: string;
-  variant?: 'primary' | 'secondary' | 'text';
+  variant?: 'primary' | 'secondary' | 'warm' | 'text';
   arrow?: boolean;
+  block?: boolean;
   class?: string;
   [key: string]: unknown;
 }
 
-const { href, variant = 'secondary', arrow = false, class: extra = '', ...rest } = Astro.props;
+const { href, variant = 'secondary', arrow = false, block = false, class: extra = '', ...rest } = Astro.props;
 
 const base =
-  'inline-flex items-center gap-2 font-sans text-[15px] leading-none transition-colors duration-150 rounded-md';
+  'inline-flex items-center justify-center gap-2 font-sans text-[16px] leading-none no-underline transition-colors duration-150';
+const box = `min-h-touch rounded-md px-6 ${block ? 'w-full sm:w-auto' : ''}`;
 const styles = {
-  primary:
-    'bg-ink text-paper px-4 py-2.5 hover:bg-ink-muted no-underline',
-  secondary:
-    'border border-hairline text-ink px-4 py-2.5 hover:border-ink no-underline bg-transparent',
-  text: 'text-signal-text underline decoration-hairline underline-offset-4 hover:decoration-signal px-0 py-0',
+  primary: `${box} bg-signal font-semibold text-on-signal hover:bg-signal-text`,
+  secondary: `${box} border border-hairline bg-transparent text-ink hover:border-ink-muted`,
+  warm: `${box} bg-warm font-semibold text-on-signal hover:bg-warm-text`,
+  text: 'min-h-touch text-signal-text underline decoration-hairline underline-offset-4 hover:decoration-signal',
 };
 const cls = `${base} ${styles[variant]} ${extra}`;
 const Tag = href ? 'a' : 'button';

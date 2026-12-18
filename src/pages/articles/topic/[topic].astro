@@ -32,7 +32,7 @@ const jsonLd = [
       items.length > 0 ? (
         <div class="mt-8">
           {items.map((i) => (
-            <ArticleCard kind={i.kind} href={i.href} title={i.title} description={i.description} level={i.level} minutes={i.minutes} date={i.date} series={i.series} />
+            <ArticleCard kind={i.kind} href={i.href} title={i.title} description={i.description} level={i.level} minutes={i.minutes} date={i.date} topics={i.topics} series={i.series} />
           ))}
         </div>
       ) : (

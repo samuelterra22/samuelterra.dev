@@ -1,0 +1,26 @@
+---
+// Card de projeto: a segunda cor (warm) marca projeto e palestra, para o leitor separar
+// "o que eu construí" de "o que eu escrevi" sem ler o rótulo. Título inteiro é o link.
+import { projectStatusLabels } from '@lib/labels';
+
+interface Props {
+  href: string;
+  title: string;
+  description: string;
+  year: number;
+  status: keyof typeof projectStatusLabels;
+  stack: string[];
+  headingLevel?: 'h2' | 'h3';
+}
+const { href, title, description, year, status, stack, headingLevel = 'h3' } = Astro.props;
+const H = headingLevel;
+---
+
+<article class="group relative flex flex-col rounded-lg border border-warm-line bg-warm-tint p-5 transition-colors duration-150 hover:border-warm sm:p-7">
+  <p class="label m-0 text-warm-text">{year} &middot; {projectStatusLabels[status]}</p>
+  <H class="mt-3 mb-0 text-[20px] leading-snug font-bold sm:text-[22px]">
+    <a href={href} class="text-ink no-underline after:absolute after:inset-0 after:content-['']">{title}</a>
+  </H>
+  <p class="caption mt-2 mb-0 text-[15px] sm:text-[16px]">{description}</p>
+  <p class="meta mt-auto mb-0 pt-4">{stack.slice(0, 3).join(' · ')}</p>
+</article>

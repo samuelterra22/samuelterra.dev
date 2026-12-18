@@ -1,9 +1,13 @@
 ---
-// Item de lista da Home e da pagina Artigos: tipo em label, titulo em display-sm (o link inteiro),
-// frase-resumo em body-sm e metadados em meta. E lista, nao grade: o card ocupa a largura toda.
-// Nunca recebe imagem. Rascunho nunca chega aqui (filtrado na pagina).
+// Item de leitura em duas formas.
+// card: capa 16:9 quando o artigo tem (sem capa, o card fica só com o texto), rótulo do tema,
+//       título e data. Usado na grade de três da Home e no destaque da página Artigos.
+// row:  sem imagem, para a fila da página Artigos e das páginas de tema e nível.
+// O título inteiro é o link; o resto do card não é clicável, para o leitor de tela ler um link só.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import Level from './Level.astro';
-import { kindLabels, isoDate, type Kind, type Level as LevelType } from '@lib/labels';
+import { kindLabels, topicLabels, isoDate, ui, type Kind, type Level as LevelType, type Topic } from '@lib/labels';
 
 interface Props {
   kind: Kind;
@@ -13,28 +17,76 @@ interface Props {
   level: LevelType;
   minutes: number;
   date: Date;
+  topics?: Topic[];
   series?: string;
+  cover?: ImageMetadata;
+  variant?: 'card' | 'row';
+  headingLevel?: 'h2' | 'h3';
 }
-const { kind, href, title, description, level, minutes, date, series } = Astro.props;
+const {
+  kind,
+  href,
+  title,
+  description,
+  level,
+  minutes,
+  date,
+  topics = [],
+  series,
+  cover,
+  variant = 'row',
+  headingLevel = 'h3',
+} = Astro.props;
+const H = headingLevel;
+const kicker = [topics[0] ? topicLabels[topics[0]] : kindLabels[kind], `${minutes} ${ui.minutes}`].join(' · ');
 ---
 
-<article class="group border-t border-hairline py-6">
-  <p class="label mb-2">
-    {kindLabels[kind]}{series && <span class="normal-case tracking-normal"> &middot; série {series}</span>}
-  </p>
-  <h3 class="display-sm">
-    <a
-      href={href}
-      class="text-ink no-underline [text-decoration-thickness:4px] group-hover:underline group-hover:decoration-signal"
-      >{title}</a
-    >
-  </h3>
-  <p class="body-sm mt-2 text-ink-muted">{description}</p>
-  <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-    <Level level={level} />
-    <span class="text-hairline" aria-hidden="true">&middot;</span>
-    <span class="meta">{minutes} min</span>
-    <span class="text-hairline" aria-hidden="true">&middot;</span>
-    <time class="meta" datetime={isoDate(date)}>{isoDate(date)}</time>
-  </div>
-</article>
+{
+  variant === 'card' ? (
+    <article class="group relative flex flex-col overflow-hidden rounded-lg border border-hairline bg-paper-raised transition-colors duration-150 hover:border-signal">
+      {cover ? (
+        <Image
+          src={cover}
+          alt=""
+          width={960}
+          height={540}
+          widths={[480, 960]}
+          sizes="(min-width: 1024px) 380px, 100vw"
+          class="block aspect-video w-full border-b border-hairline object-cover"
+        />
+      ) : null}
+      <div class="flex flex-1 flex-col p-5">
+        <p class="label m-0 text-signal-text">{kicker}</p>
+        <H class="display-sm mt-3 mb-0">
+          <a href={href} class="text-ink no-underline after:absolute after:inset-0 after:content-['']">
+            {title}
+          </a>
+        </H>
+        <p class="caption mt-3 mb-0 line-clamp-2">{description}</p>
+        <div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-4">
+          <time class="meta" datetime={isoDate(date)}>{isoDate(date)}</time>
+          <span class="text-hairline" aria-hidden="true">&middot;</span>
+          <Level level={level} />
+        </div>
+      </div>
+    </article>
+  ) : (
+    <article class="group relative border-t border-hairline-soft py-5">
+      <p class="label m-0">
+        <span class="text-signal-text">{kicker}</span>
+        {series && <span class="normal-case tracking-normal"> &middot; série {series}</span>}
+      </p>
+      <H class="display-sm mt-2 mb-0">
+        <a href={href} class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-signal-text">
+          {title}
+        </a>
+      </H>
+      <p class="caption mt-2 mb-0">{description}</p>
+      <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <time class="meta" datetime={isoDate(date)}>{isoDate(date)}</time>
+        <span class="text-hairline" aria-hidden="true">&middot;</span>
+        <Level level={level} />
+      </div>
+    </article>
+  )
+}

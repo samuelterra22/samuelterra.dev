@@ -1,11 +1,13 @@
 ---
-// Layout de leitura: coluna de 68 caracteres e sumario fixo a esquerda no desktop.
+// Layout de leitura. Desktop: sumário fixo à esquerda e coluna de 68 caracteres.
+// Celular: barra de progresso no topo, link de volta para Artigos, sumário recolhível acima do texto,
+// e no fim LinkedIn, "Próximo na fila" e "Voltar ao topo". Tudo sem JavaScript.
 // Recebe os dados do frontmatter e monta o JSON-LD (TechArticle + BreadcrumbList).
 import type { MarkdownHeading } from 'astro';
 import Base from './Base.astro';
 import MetaBar from '@components/MetaBar.astro';
 import Toc from '@components/Toc.astro';
-import { readingMinutes, type Level, type Topic } from '@lib/labels';
+import { readingMinutes, topicLabels, ui, type Level, type Topic } from '@lib/labels';
 import { techArticle, breadcrumbs } from '@lib/seo';
 
 interface Props {
@@ -22,6 +24,7 @@ interface Props {
   headings: MarkdownHeading[];
   body: string;
   ogImage?: string;
+  next?: { href: string; title: string };
 }
 const {
   kind,
@@ -36,9 +39,13 @@ const {
   headings,
   body,
   ogImage,
+  next,
 } = Astro.props;
 
 const minutes = readingMinutes(body);
+const url = new URL(path, Astro.site).href;
+const shareLinkedin = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
+const backHref = '/articles';
 
 const trail = [
   { name: 'Início', path: '/' },
@@ -51,24 +58,35 @@ const jsonLd = [
   techArticle({ title, description, path, pubDate, updatedDate, image: ogImage }),
   breadcrumbs(trail),
 ];
+const linkBox =
+  'inline-flex min-h-touch items-center gap-2 rounded-md border border-hairline px-4 text-[15px] text-ink no-underline hover:border-ink-muted';
 ---
 
 <Base title={title} description={description} path={path} type="article" ogImage={ogImage} jsonLd={jsonLd}>
-  <div class="grid gap-12 lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
-    <Toc headings={headings} />
-    <article class="w-full max-w-[var(--measure)]">
+  <div slot="top" class="reading-progress fixed inset-x-0 top-0 z-40 h-[3px] bg-signal" aria-hidden="true"></div>
+
+  <div class="grid gap-12 lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] lg:gap-16">
+    <Toc headings={headings} variant="sidebar" />
+
+    <article class="w-full max-w-[var(--measure)] min-w-0">
       <header>
-        <h1 class="display-lg">{title}</h1>
+        <a href={backHref} class="meta -ml-1 inline-flex min-h-touch items-center gap-1 px-1 no-underline hover:text-ink">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          {ui.backToArticles}
+        </a>
+        {topics[0] && <p class="label mt-4 mb-0 text-signal-text">{topicLabels[topics[0]]}</p>}
+        <h1 class="display-lg mt-3">{title}</h1>
         <div class="mt-6">
           <MetaBar level={level} minutes={minutes} date={pubDate} topics={topics} />
         </div>
+        <Toc headings={headings} variant="inline" />
       </header>
 
-      <div class="article-body mt-8">
+      <div class="article-body body mt-8">
         <slot />
       </div>
 
-      <footer class="mt-12">
+      <footer class="mt-14">
         <MetaBar
           level={level}
           minutes={minutes}
@@ -77,13 +95,24 @@ const jsonLd = [
           topics={topics}
           footer={true}
         />
+
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href={linkedin ?? shareLinkedin} class={linkBox} rel="noopener">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
+            {linkedin ? ui.linkedinDiscussion : ui.shareLinkedin}
+          </a>
+          <a href="#main" class={linkBox}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+            {ui.backToTop}
+          </a>
+        </div>
+
         {
-          linkedin && (
-            <p class="meta mt-4">
-              <a href={linkedin} class="text-signal-text">
-                Discussao no LinkedIn
-              </a>
-            </p>
+          next && (
+            <a href={next.href} class="mt-8 block rounded-lg border border-hairline bg-paper-raised p-5 no-underline transition-colors duration-150 hover:border-signal">
+              <span class="label text-signal-text">{ui.nextInQueue} &rarr;</span>
+              <span class="display-sm mt-2 block text-ink">{next.title}</span>
+            </a>
           )
         }
       </footer>
@@ -92,19 +121,79 @@ const jsonLd = [
 </Base>
 
 <style>
-  /* Corpo do artigo: ritmo vertical e largura de leitura. Os estilos de h2/h3/p/code vem do global. */
+  /* Corpo do artigo: ritmo vertical e largura de leitura. h2/h3/p/code vêm do global. */
   .article-body :global(h2) {
     margin-top: var(--space-12);
+    margin-bottom: var(--space-4);
+    scroll-margin-top: var(--space-6);
   }
   .article-body :global(h3) {
     margin-top: var(--space-8);
+    margin-bottom: var(--space-3);
+    scroll-margin-top: var(--space-6);
+  }
+  .article-body :global(p) {
+    margin-bottom: var(--space-5);
+  }
+  .article-body :global(strong) {
+    color: var(--ink);
+    font-weight: 600;
   }
   .article-body :global(ul),
   .article-body :global(ol) {
-    margin: 0 0 var(--space-4);
+    margin: 0 0 var(--space-5);
     padding-left: var(--space-6);
+  }
+  .article-body :global(ul) {
+    list-style: disc;
+  }
+  .article-body :global(ol) {
+    list-style: decimal;
+  }
+  .article-body :global(li::marker) {
+    color: var(--ink-muted);
   }
   .article-body :global(li) {
     margin-bottom: var(--space-2);
+  }
+  .article-body :global(blockquote) {
+    margin: var(--space-8) 0;
+    border: 1px solid var(--warm-line);
+    border-radius: var(--radius-lg);
+    background: var(--warm-tint);
+    padding: var(--space-5) var(--space-6);
+    color: var(--ink);
+  }
+  .article-body :global(blockquote > :last-child) {
+    margin-bottom: 0;
+  }
+  .article-body :global(figure) {
+    margin: var(--space-8) 0;
+  }
+  .article-body :global(img) {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+  }
+  .article-body :global(figcaption) {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin-top: var(--space-3);
+  }
+  .article-body :global(table) {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 16px;
+    margin: var(--space-6) 0;
+  }
+  .article-body :global(th),
+  .article-body :global(td) {
+    border-bottom: 1px solid var(--hairline-soft);
+    padding: var(--space-2) var(--space-3);
+    text-align: left;
+  }
+  .article-body :global(.expressive-code) {
+    margin: var(--space-6) 0;
   }
 </style>

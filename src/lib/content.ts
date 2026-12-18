@@ -1,6 +1,7 @@
 // Consultas de conteudo com a trava de rascunho em um lugar so.
 // Rascunho (draft: true) nunca aparece, nem em dev, a menos que SHOW_DRAFTS=true.
 import { getCollection, type CollectionEntry } from 'astro:content';
+import type { ImageMetadata } from 'astro';
 import { readingMinutes, type Kind } from './labels';
 
 const showDrafts = process.env.SHOW_DRAFTS === 'true';
@@ -45,6 +46,7 @@ export interface ReadingItem {
   minutes: number;
   date: Date;
   series?: string;
+  cover?: ImageMetadata;
 }
 
 const toItem = (kind: Kind, href: (s: string) => string) => (
@@ -59,6 +61,7 @@ const toItem = (kind: Kind, href: (s: string) => string) => (
   minutes: readingMinutes(e.body ?? ''),
   date: e.data.pubDate,
   series: 'series' in e.data ? e.data.series : undefined,
+  cover: 'cover' in e.data ? e.data.cover : undefined,
 });
 
 // Todo o conteudo de leitura (artigos, notas, trilhas) num array so, do mais novo ao mais antigo.
