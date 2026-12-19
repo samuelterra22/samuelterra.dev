@@ -9,19 +9,11 @@ lab: postgres-exclude-constraint
 draft: false
 ---
 
-import ForBeginners from '@components/ForBeginners.astro';
 import PlainWords from '@components/PlainWords.astro';
 import ArticleRef from '@components/ArticleRef.astro';
 import Lab from '@components/Lab.astro';
 
 **Em uma frase.** Conferir no código se o horário está livre não impede que duas pessoas reservem o mesmo horário no mesmo segundo; uma restrição `EXCLUDE` no PostgreSQL impede, porque quem recusa o segundo agendamento é o banco.
-
-<ForBeginners>
-Todo sistema de agenda precisa garantir que um profissional não tenha dois atendimentos marcados no mesmo horário.
-O jeito mais comum é o sistema olhar a agenda antes de salvar e recusar se já houver algo no horário.
-Esse cuidado falha quando dois pedidos chegam quase juntos, por exemplo um pela recepção e outro por um robô de WhatsApp.
-O PostgreSQL, um dos bancos de dados mais usados, tem um recurso que faz essa garantia direto na tabela, sem depender de quem está salvando.
-</ForBeginners>
 
 ## A checagem que não segura
 
@@ -45,10 +37,6 @@ Num agente de IA que agenda, esse cenário deixa de ser raro. O agente e a recep
 ## O que a restrição EXCLUDE faz
 
 O PostgreSQL tem um tipo de restrição que generaliza a de unicidade. Uma `UNIQUE` diz "não pode haver duas linhas com valores iguais nesta coluna". Uma `EXCLUDE` diz "não pode haver duas linhas em que estas comparações sejam todas verdadeiras", e a comparação pode ser qualquer operador, inclusive o de sobreposição de intervalos.
-
-<PlainWords term="restrição">
-É uma regra declarada na própria tabela, que o banco confere a cada gravação. Se a gravação quebra a regra, o banco recusa, não importa qual sistema ou pessoa tentou gravar.
-</PlainWords>
 
 Para a agenda, a regra é: não pode haver dois agendamentos com o mesmo profissional (`=`) e períodos que se sobrepõem (`&&`). O banco confere isso dentro da própria transação, com o índice travando a disputa. Se dois pedidos chegam juntos, um grava e o outro recebe erro.
 
@@ -133,12 +121,6 @@ docker compose run --rm lab
 A tabela sem restrição termina com 2 agendamentos no mesmo horário; a com `EXCLUDE` termina com 1, e a outra reserva recebe o erro `23P01`. Trocando `'[)'` por `'[]'`, o horário encostado passa a ser recusado. Com `ESPERA=0` a corrida fica rara, mas ainda acontece.
 
 </Lab>
-
-## O que eu faria diferente
-
-Eu poria a restrição na primeira migration da tabela de agenda, e não depois. Adicionar a restrição numa tabela que já tem dados falha se houver qualquer sobreposição antiga, e limpar esses conflitos é um trabalho manual que ninguém quer fazer.
-
-Também criaria a regra de cancelados desde o início. Sem o `WHERE`, cancelar um atendimento não libera o horário, e a primeira reclamação vem da recepção tentando remarcar alguém.
 
 ## Para estudar mais
 

@@ -9,29 +9,17 @@ lab: whatsapp-webhook-idempotency
 draft: false
 ---
 
-import ForBeginners from '@components/ForBeginners.astro';
 import PlainWords from '@components/PlainWords.astro';
 import ArticleRef from '@components/ArticleRef.astro';
 import Lab from '@components/Lab.astro';
 
 **Em uma frase.** Resposta duplicada no WhatsApp tem duas causas diferentes, o reenvio do provedor e as mensagens picadas da pessoa, e cada uma pede a sua defesa: idempotência na entrada e uma fila com atraso antes do agente.
 
-<ForBeginners>
-Quando alguém manda uma mensagem para um número de WhatsApp atendido por um robô, o WhatsApp avisa o sistema do robô, que então decide o que responder.
-Esse aviso pode chegar repetido, e a pessoa quase nunca escreve tudo numa mensagem só.
-Se o sistema não se prepara para isso, o cliente recebe a mesma resposta duas, três ou quatro vezes, e a conversa parece quebrada.
-Este artigo mostra as duas proteções que resolvem o problema, com o código em Laravel.
-</ForBeginners>
-
 ## Dois problemas com o mesmo sintoma
 
 No artigo <ArticleRef slug="n8n-or-code">sobre onde cada parte de um agente fica em produção</ArticleRef>, eu listei cinco problemas que encontrei em fluxos de agente de IA vendidos como prontos. Os dois primeiros aparecem para o cliente da mesma forma, como resposta repetida, mas têm origens diferentes.
 
 O primeiro é o reenvio. Quem entrega a mensagem para o seu sistema é um webhook, e todo provedor de webhook trabalha com a regra "se não recebi confirmação a tempo, mando de novo". Um deploy no meio da tarde, um banco lento por dois segundos ou um timeout de rede bastam para o mesmo evento chegar duas vezes.
-
-<PlainWords term="webhook">
-É o endereço do seu sistema que o provedor chama sozinho quando algo acontece, como uma mensagem nova. Em vez de o sistema perguntar o tempo todo se chegou algo, o aviso vem até ele.
-</PlainWords>
 
 O segundo é o jeito de escrever. No WhatsApp ninguém manda um parágrafo: a pessoa escreve "oi", depois "queria marcar", depois "pra semana que vem", depois "de manhã". São quatro eventos legítimos, cada um com o seu ID, e um agente que responde a cada um deles gera quatro respostas, todas incompletas.
 
@@ -71,10 +59,6 @@ Se a mensagem também vira registro no banco, vale ter uma restrição `unique` 
 Para as mensagens picadas, a ideia é esperar um pouco antes de chamar o agente e, quando chamar, mandar tudo o que chegou junto. O jeito ingênuo, comum nos fluxos visuais, é um nó de "esperar 8 segundos" depois de cada mensagem. O problema é que cada mensagem dispara a sua própria espera, e as quatro esperas acordam quase juntas.
 
 Sem uma checagem extra, duas ou três execuções leem o mesmo buffer e respondem. É uma condição de corrida, e ela aparece justamente quando a pessoa digita rápido, que é o caso normal.
-
-<PlainWords term="condição de corrida">
-Acontece quando duas tarefas rodam ao mesmo tempo e o resultado depende de qual termina primeiro. Aqui, várias execuções disputam o mesmo buffer e todas acham que devem responder.
-</PlainWords>
 
 A correção é marcar qual é a última mensagem da conversa e deixar que só a execução dela responda. Cada mensagem agenda um job com atraso; quando o job acorda, ele confere se ainda é o da última mensagem.
 
@@ -135,12 +119,6 @@ docker compose run --rm lab
 As versões mandam 5, 4, 4 e 1 resposta. Com `JANELA=1` as respostas voltam a sair picadas.
 
 </Lab>
-
-## O que eu faria diferente
-
-Eu trataria os dois problemas como requisitos desde a primeira versão, e não como correção depois do primeiro cliente reclamar. Os dois cabem em menos de 50 linhas e não mudam a arquitetura; o custo de deixar para depois é a primeira impressão de quem usa o atendimento.
-
-Também escreveria os testes junto com o código. Simular quatro mensagens seguidas e conferir que o agente foi chamado uma vez é um teste curto, e é o único jeito de saber que uma mudança futura não trouxe a duplicação de volta.
 
 ## Para estudar mais
 

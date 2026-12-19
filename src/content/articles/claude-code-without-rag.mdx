@@ -37,10 +37,6 @@ O Claude Code trabalha com ferramentas, não com um índice. Ele lista pastas, b
 
 A equipe da Anthropic contou publicamente que testou o caminho do índice vetorial nas primeiras versões e ficou com a busca feita pelo próprio agente, chamada de busca agêntica, porque ela se saiu melhor no código. Faz sentido pelo tipo de pergunta: "onde essa função é chamada?" tem uma resposta exata, e uma busca por texto acha todas as ocorrências, enquanto uma busca por semelhança devolve trechos parecidos.
 
-<PlainWords term="busca agêntica">
-É quando o próprio modelo decide o que procurar, olha o resultado e decide o próximo passo, em vez de receber de uma vez os trechos que um sistema escolheu por ele.
-</PlainWords>
-
 Há ainda duas vantagens práticas. Não existe índice para ficar desatualizado: o agente sempre lê o arquivo como está agora, inclusive o que ele mesmo acabou de alterar. E nada do código precisa sair da máquina para ser indexado num serviço à parte.
 
 O preço é tempo e contexto. Cada busca e cada arquivo lido ocupam espaço na janela de contexto do modelo, e um projeto mal organizado faz o agente abrir muitos arquivos até achar o certo.
@@ -60,16 +56,6 @@ Se o agente procura como uma pessoa, o que ajuda uma pessoa a se achar no projet
 A busca por texto tem um limite claro: ela acha o que tem as palavras certas. Se o conhecimento está em documentos longos, escritos com outro vocabulário, como atas de reunião ou especificações antigas, o agente pode não saber o que procurar.
 
 Nesses casos, faz sentido dar ao agente uma ferramenta de busca semântica sobre esses documentos, por exemplo por um servidor MCP. O código continua sendo lido com busca direta; o conhecimento solto ganha um índice. Cada fonte com a técnica que combina com ela.
-
-<PlainWords term="MCP">
-Model Context Protocol, um padrão aberto para conectar ferramentas e fontes de dados a modelos de IA. Com ele, o agente ganha novas capacidades, como consultar um banco de documentos, sem mudar o agente em si.
-</PlainWords>
-
-## O que eu faria diferente
-
-Eu cuidaria de nome e estrutura de pasta antes de culpar a ferramenta. Quando um agente se perde num projeto, a causa costuma ser a mesma que faz uma pessoa nova se perder nele.
-
-Também começaria o CLAUDE.md pelo mapa do projeto, e não pelas regras de estilo. Saber onde as coisas estão poupa mais leitura do que saber como elas devem ser escritas.
 
 ## Para estudar mais
 

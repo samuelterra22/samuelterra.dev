@@ -176,8 +176,10 @@ for (const file of walk(CONTENT).filter((f) => f.endsWith('.mdx') && !f.split('/
   for (const [re, name] of marks) if (re.test(body)) err(where, `marca de texto de máquina: ${name}`);
 
   if (file.includes('/articles/')) {
-    for (const piece of ['**Em uma frase.**', '<ForBeginners>', '<PlainWords', '## O que eu faria diferente', '## Para estudar mais'])
+    for (const piece of ['**Em uma frase.**', '## Para estudar mais'])
       if (!text.includes(piece)) err(where, `falta ${piece}`);
+    const plain = (text.match(/<PlainWords\s/g) ?? []).length;
+    if (plain > 1) warn(where, `${plain} caixas PlainWords (o formato pede no máximo uma)`);
     if (/\{\/\*\s*confirmar:/.test(text)) err(where, 'ainda tem comentário "confirmar:" pendente');
     // Laboratório: quem declara `lab` no frontmatter precisa mostrar o bloco <Lab> da mesma pasta.
     const lab = text.match(/^lab:\s*(\S+)/m)?.[1];
@@ -187,7 +189,7 @@ for (const file of walk(CONTENT).filter((f) => f.endsWith('.mdx') && !f.split('/
     if (published.length >= 2 && !/\]\(\/articles\/[^)]+\)|<ArticleRef\s/.test(body))
       err(where, 'nenhum link para outro artigo do site no corpo (ver docs/quality.md, Links internos)');
     const words = body.split(/\s+/).filter(Boolean).length;
-    if (words < 1000) warn(where, `${words} palavras (o formato pede 1.200 a 3.000)`);
+    if (words < 600) warn(where, `${words} palavras (o formato pede 600 a 3.000)`);
   }
 }
 

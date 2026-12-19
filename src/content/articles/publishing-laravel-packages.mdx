@@ -8,18 +8,10 @@ tags: [laravel, open-source, packagist, pest, github-actions]
 draft: false
 ---
 
-import ForBeginners from '@components/ForBeginners.astro';
 import PlainWords from '@components/PlainWords.astro';
 import ArticleRef from '@components/ArticleRef.astro';
 
 **Em uma frase.** Publicar um pacote Laravel por trimestre só é sustentável porque todos saem do mesmo molde: `spatie/laravel-package-tools`, Pest com ArchTests, PHPStan, uma matriz de versões no GitHub Actions e release com tag automática.
-
-<ForBeginners>
-Um pacote é um pedaço de código que outras pessoas instalam no próprio projeto com um comando, em vez de escrever tudo do zero.
-No mundo PHP, os pacotes ficam no Packagist e são instalados pelo Composer.
-Manter um pacote dá trabalho: ele precisa funcionar em várias versões do PHP e do Laravel, e cada mudança pode quebrar o projeto de alguém.
-Este artigo mostra a estrutura que repito em todos os meus pacotes para que esse trabalho caiba na rotina.
-</ForBeginners>
 
 ## Os pacotes e o ritmo
 
@@ -88,10 +80,6 @@ A primeira regra sozinha já paga o arquivo: um `dd()` esquecido num pacote publ
 
 O PHPStan, com a extensão Larastan, roda em todo push. Nos pacotes mais antigos uso o nível 5; no `volpa-mail-laravel`, que nasceu depois, subi para o nível 8, que exige tipos em quase tudo.
 
-<PlainWords term="análise estática">
-É a revisão automática do código sem executá-lo. A ferramenta lê os tipos e aponta, por exemplo, uma função chamada com o argumento errado antes de alguém tropeçar nisso em produção.
-</PlainWords>
-
 O estilo fica com o Laravel Pint, numa esteira que corrige e faz o commit sozinha. Discussão sobre espaço e vírgula não acontece em revisão de código porque a máquina já resolveu.
 
 ## A matriz de versões
@@ -120,17 +108,7 @@ No mesmo pacote, a combinação mais recente roda com cobertura e falha abaixo d
 
 A publicação é a parte que mais tirei da minha mão. A esteira de release só roda quando a de testes termina com sucesso na `main`, calcula a próxima versão a partir das mensagens de commit, cria a tag e a release no GitHub. O Packagist lê a tag e a versão nova aparece para quem instala.
 
-<PlainWords term="versionamento semântico">
-É a regra de numerar versões como MAIOR.MENOR.CORREÇÃO. Mudar o primeiro número avisa que algo pode quebrar; mudar os outros promete que quem atualizar não vai ter surpresa.
-</PlainWords>
-
 Isso só funciona com commits no padrão conventional commits: `fix:` gera uma versão de correção, `feat:` uma versão menor. Uma esteira separada atualiza o `CHANGELOG.md` a partir das releases, e o Dependabot mantém as actions atualizadas, com merge automático das atualizações menores e de correção.
-
-## O que eu faria diferente
-
-Eu teria começado o primeiro pacote já com o molde completo, inclusive ArchTests e PHPStan num nível alto. Subir o nível depois que o código existe é mais caro do que nascer nele, e é por isso que os pacotes antigos ainda estão no nível 5.
-
-Também escreveria o README antes do código. Escrever o exemplo de uso primeiro mostra onde a interface pública está complicada demais, e é mais barato corrigir isso antes da primeira versão do que depois, quando alguém já depende dela.
 
 ## Para estudar mais
 

@@ -32,11 +32,11 @@ No peso dos arquivos: PNG e JPG até 250 KB, WebP e AVIF até 200 KB, fonte até
 No conteúdo publicado (fora de `draft: true`):
 
 - nenhuma marca de texto de máquina: travessão, reticências em um caractere, aspas curvas, espaço invisível, emoji;
-- artigo com `**Em uma frase.**`, `<ForBeginners>`, pelo menos um `<PlainWords>`, `## O que eu faria diferente` e `## Para estudar mais`;
+- artigo com `**Em uma frase.**` e `## Para estudar mais`;
 - nenhum comentário `{/* confirmar: ... */}` pendente;
 - com dois ou mais artigos no ar, todo artigo tem no corpo pelo menos um link para outro artigo do site.
 
-Avisos (title acima de 70 caracteres, artigo abaixo de 1.000 palavras, HTML acima de 150 KB) aparecem no log, mas não barram.
+Avisos (title acima de 70 caracteres, artigo abaixo de 600 palavras, mais de uma caixa `PlainWords`, HTML acima de 150 KB) aparecem no log, mas não barram.
 
 ## Checklist do que o robô não vê
 
@@ -80,7 +80,7 @@ Fica no modelo de pull request (`.github/pull_request_template.md`) e é marcado
 
 - Artigo prático tem laboratório: o código para a pessoa rodar na própria máquina, mudar e ver o efeito, numa pasta do repositório público [samuelterra-labs](https://github.com/samuelterra22/samuelterra-labs), com o mesmo nome do slug do artigo.
 - Cada pasta tem `README.md` (o que precisa, tempo, comando, resultado esperado e "Mude e observe"), `compose.yaml` com um serviço `lab` e um `test.sh`. A esteira do repositório sobe e testa todos em cada mudança e toda segunda-feira.
-- No artigo, o campo `lab` do frontmatter e o bloco `<Lab path="..." needs="..." time="...">`, logo antes de "O que eu faria diferente", com o comando, o que a pessoa deve ver e pelo menos uma sugestão do que mudar. O gate barra quem declara um sem o outro.
+- No artigo, o campo `lab` do frontmatter e o bloco `<Lab path="..." needs="..." time="...">`, logo antes de "Para estudar mais", com o comando, o que a pessoa deve ver e pelo menos uma sugestão do que mudar. O gate barra quem declara um sem o outro.
 - O laboratório entra no repositório antes de o artigo ir ao ar, e com a esteira verde.
 
 ## Links internos

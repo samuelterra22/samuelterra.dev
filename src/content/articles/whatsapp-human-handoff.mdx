@@ -8,18 +8,10 @@ tags: [whatsapp, agentes-de-ia, handoff, laravel, redis]
 draft: false
 ---
 
-import ForBeginners from '@components/ForBeginners.astro';
 import PlainWords from '@components/PlainWords.astro';
 import ArticleRef from '@components/ArticleRef.astro';
 
 **Em uma frase.** O agente precisa saber quando uma pessoa da equipe assumiu a conversa, e a pausa que ele faz deve ser um estado do sistema, com prazo curto, renovável e visível num painel, não um bloqueio esquecido dentro de um fluxo.
-
-<ForBeginners>
-Num atendimento por WhatsApp com robô, às vezes uma pessoa da equipe precisa entrar na conversa: um caso delicado, uma dúvida que o robô não resolve.
-Nessa hora o robô tem que ficar quieto, senão ele e a pessoa respondem ao mesmo tempo e o cliente fica confuso.
-Depois, o robô precisa voltar a atender, ou o número fica sem resposta à noite e no fim de semana.
-Este artigo mostra como fazer essa passagem de bastão, que se chama handoff, sem os dois erros mais comuns.
-</ForBeginners>
 
 ## Os dois erros que encontrei
 
@@ -76,10 +68,6 @@ public function release(string $phone): void
 
 O prazo curto e renovável resolve o primeiro erro. Enquanto a pessoa da equipe está conversando, cada mensagem dela empurra o fim da pausa; quando ela para de responder, a conversa volta ao agente sozinha em meia hora, sem depender de alguém lembrar de liberar.
 
-<PlainWords term="TTL">
-Time to live, o tempo de vida de um dado. No Redis, uma chave com TTL de 30 minutos some sozinha depois desse tempo, sem precisar de rotina de limpeza.
-</PlainWords>
-
 No job que responde, a checagem fica antes de qualquer chamada ao modelo de linguagem. É a mesma posição da checagem de "ainda sou a última mensagem" que mostrei no artigo sobre <ArticleRef slug="whatsapp-webhook-idempotency">idempotência e fila no webhook</ArticleRef>: as duas decidem se a execução deve seguir, e as duas custam uma leitura no Redis.
 
 ```php title="app/Jobs/ResponderConversa.php"
@@ -95,12 +83,6 @@ Um estado que só existe no Redis é tão invisível quanto o bloqueio de dois m
 Em sistema Laravel com Filament, isso é uma coluna e duas ações na tabela de conversas. O detalhe que importa é o texto: "Agente pausado, volta em 12 min" diz o que vai acontecer; "Bloqueado" não diz.
 
 Também vale o caminho inverso, do agente para a equipe. Quando o agente identifica um pedido que não deve tratar, como uma reclamação ou uma urgência, ele avisa a equipe e já inicia a pausa, para que a pessoa que entrar encontre a conversa parada esperando por ela.
-
-## O que eu faria diferente
-
-Eu modelaria o handoff antes de qualquer outra parte do agente. Ele define quem é dono da conversa em cada momento, e todo o resto (fila, memória, ferramentas) depende dessa resposta.
-
-Também começaria o prazo da pausa curto e deixaria a equipe pedir mais, em vez do contrário. Um prazo longo demais falha em silêncio, com o cliente sem resposta; um prazo curto demais falha na frente de todos, e é corrigido no mesmo dia.
 
 ## Para estudar mais
 

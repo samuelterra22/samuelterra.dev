@@ -29,10 +29,6 @@ A minha máquina de trabalho é um notebook com uma RTX 3060 Laptop de 6 GB de V
 
 Dá, com escolhas certas. O primeiro passo é entender por que a VRAM manda em tudo.
 
-<PlainWords term="VRAM">
-É a memória da placa de vídeo, separada da memória do computador. A placa de vídeo faz as contas do modelo muito mais rápido que o processador, mas só consegue trabalhar com o que está na memória dela.
-</PlainWords>
-
 ## Quanto ocupa um modelo
 
 O tamanho de um modelo se mede em parâmetros, os números que ele aprendeu no treinamento. Um modelo de 8 bilhões de parâmetros guardado em 16 bits por parâmetro ocupa cerca de 16 GB, só os pesos. Não cabe em 6 GB, nem perto.
@@ -77,10 +73,6 @@ curl http://localhost:1234/v1/chat/completions \
 
 O tropeço mais comum aparece quando o sistema que vai usar o modelo roda num container, como uma aplicação Laravel no Sail. Dentro do container, `localhost` é o próprio container, não o seu computador, e a chamada falha.
 
-<PlainWords term="container">
-É um ambiente isolado onde uma aplicação roda com tudo de que precisa. Ele tem a própria rede, então endereços como localhost apontam para dentro dele, não para a máquina onde ele está.
-</PlainWords>
-
 A solução tem dois lados. No LM Studio, ative a opção de servir na rede local, para ele aceitar conexões que não venham do próprio computador. No container, use o nome especial que aponta para a máquina hospedeira:
 
 ```yaml title="docker-compose.yml"
@@ -113,12 +105,6 @@ docker compose run --rm lab
 O servidor do LM Studio precisa estar ligado com a opção de servir na rede local.
 
 </Lab>
-
-## O que eu faria diferente
-
-Eu começaria pelos modelos de 3 a 4 bilhões de parâmetros, e não pelo maior que coubesse. O modelo menor responde rápido, deixa espaço para contexto e mostra cedo se a tarefa é viável; subir de tamanho depois é só trocar o arquivo.
-
-Também mediria a tarefa antes de escolher o modelo: separar vinte exemplos reais e ver quantos cada modelo acerta. Sem isso, a escolha vira impressão de duas ou três conversas.
 
 ## Para estudar mais
 

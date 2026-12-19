@@ -9,29 +9,16 @@ lab: pest-arch-tests
 draft: false
 ---
 
-import ForBeginners from '@components/ForBeginners.astro';
-import PlainWords from '@components/PlainWords.astro';
 import ArticleRef from '@components/ArticleRef.astro';
 import Lab from '@components/Lab.astro';
 
 **Em uma frase.** Um ArchTest transforma uma convenção do projeto (DTO é imutável, controller não fala com o banco, nada de `dd()` esquecido) num teste que falha no pull request, e isso vale mais do que a mesma regra escrita num documento.
-
-<ForBeginners>
-Todo projeto tem combinados de organização: onde cada tipo de arquivo fica, o que uma parte do código pode ou não usar.
-Esses combinados costumam viver num documento ou na cabeça de quem começou o projeto, e se perdem com o tempo e com gente nova.
-Um teste de arquitetura confere esses combinados automaticamente, toda vez que alguém muda o código.
-Se a regra for quebrada, o teste falha, do mesmo jeito que falharia se uma conta desse resultado errado.
-</ForBeginners>
 
 ## Regra escrita não segura arquitetura
 
 No artigo sobre <ArticleRef slug="publishing-laravel-packages">a estrutura dos meus pacotes Laravel</ArticleRef>, mostrei que todos têm um arquivo `tests/ArchTest.php`. Ele existe porque aprendi a não confiar em convenção que depende de memória, inclusive a minha.
 
 A erosão é sempre pequena. Um controller que faz uma consulta direto "só dessa vez", uma classe sem `declare(strict_types=1)`, um DTO que ganha um setter para resolver um caso. Nenhuma dessas mudanças quebra teste de comportamento, e é por isso que elas passam.
-
-<PlainWords term="DTO">
-Data Transfer Object, um objeto que só carrega dados de um lugar para outro, sem regra de negócio. Por ser só um pacote de dados, o ideal é que ele não mude depois de criado.
-</PlainWords>
 
 O Pest tem, desde a versão 2, uma forma de escrever regras sobre o código em vez de regras sobre o resultado: a função `arch()`. Ela lê as classes de um namespace e confere expectativas como "usa strict types", "é final", "não usa tal classe".
 
@@ -69,10 +56,6 @@ arch('strict types em todo o pacote')
 ```
 
 Cada linha responde a uma decisão. Os DTOs são `final` e `readonly` porque representam a resposta de uma API externa: ninguém deve estender nem alterar depois de criado. As exceções estendem `RuntimeException` para que quem usa o pacote possa capturar todas de uma vez.
-
-<PlainWords term="strict types">
-É uma instrução no topo do arquivo PHP que desliga a conversão automática de tipos. Com ela, passar o texto "10" para uma função que espera um número dá erro na hora, em vez de funcionar por acaso.
-</PlainWords>
 
 O pacote de Telegram acrescenta uma regra que gosto de ter em todo projeto com contratos: tudo dentro de `Contracts` precisa ser interface. Sem ela, mais cedo ou mais tarde aparece uma classe abstrata ou concreta ali, e a pasta deixa de dizer o que promete.
 
@@ -127,12 +110,6 @@ docker compose run --rm lab 3    # controller gravando direto na infraestrutura
 Os erros vão de um `dd()` esquecido a um DTO sem `readonly`. As regras ficam em `tests/ArchTest.php`.
 
 </Lab>
-
-## O que eu faria diferente
-
-Eu escreveria as regras de camada no primeiro dia de um projeto, mesmo com poucas classes. Com o projeto pequeno, uma regra nova passa de primeira; depois de seis meses, a mesma regra costuma revelar dezenas de violações, e a tentação é desistir dela.
-
-Também daria nomes de regra que explicam a decisão, como "DTOs são readonly e finais", em vez de nomes genéricos. Quando o teste falha, o nome é a primeira coisa que a pessoa lê, e ele precisa dizer por que aquilo importa.
 
 ## Para estudar mais
 

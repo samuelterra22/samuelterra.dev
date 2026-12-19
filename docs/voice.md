@@ -35,14 +35,14 @@ Um engenheiro de software de Lavras/MG, com mestrado, nove anos de carreira e a 
 ## Estruturas fixas
 
 - **Em uma frase.** Abre todo artigo: o artigo inteiro numa linha. Serve de descrição para o Google e de resumo para quem só quer saber do que se trata.
-- **Para quem está começando.** Três a cinco linhas em linguagem comum: o que é, por que importa, onde aparece na vida real.
-- **Em palavras simples.** Caixa recolhida que explica um termo pesado em duas frases, logo depois de ele aparecer.
-- **O que eu faria diferente.** A seção de honestidade. É o trecho que mais rende no LinkedIn e o que separa um artigo de um tutorial.
+- **Para quem está começando.** Só em artigo de nível iniciante. Três a cinco linhas em linguagem comum: o que é, por que importa, onde aparece na vida real.
+- **Em palavras simples.** Caixa recolhida que explica um termo pesado em duas frases, logo depois de ele aparecer. No máximo uma por artigo: artigo de verdade não explica cada termo.
+- **O que eu faria diferente.** Opcional. Só entra quando Samuel contou o que viveu; sem isso, a seção fica de fora. Experiência inventada em primeira pessoa é o que mais denuncia texto de máquina.
 - **Para estudar mais.** Três a cinco referências, cada uma com uma linha dizendo por que entrou.
 
 ## Por canal
 
-- Site e seção Artigos: registro completo, do jeito acima. Artigo de 1.200 a 3.000 palavras; nota de 150 a 500.
+- Site e seção Artigos: registro completo, do jeito acima. Artigo de 600 a 3.000 palavras, do tamanho que o assunto pede; nota de 150 a 500.
 - LinkedIn: gancho na primeira linha, que é a única que aparece antes do "ver mais"; três ideias em frases curtas, uma por linha em branco; uma pergunta real no fim; o link. Texto puro, sem markdown. Nada de "Fico feliz em compartilhar".
 - Instagram: legenda curta, uma ideia, convite para o artigo. O vídeo é voz sobre gravação de tela com código; o "Em uma frase" lido em voz alta abre o reel.
 - Material de aula e pesquisa: mesma voz, com "você" para o aluno, mais exemplos e exercícios, zero gíria.

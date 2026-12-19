@@ -8,18 +8,10 @@ tags: [astro, seo, lighthouse, github-actions, ci]
 draft: false
 ---
 
-import ForBeginners from '@components/ForBeginners.astro';
 import PlainWords from '@components/PlainWords.astro';
 import ArticleRef from '@components/ArticleRef.astro';
 
 **Em uma frase.** Este site só publica o que passa por quatro etapas automáticas no pull request (tipos, build, uma checagem própria do HTML gerado e o Lighthouse no celular), e a checagem própria é um script de cerca de 200 linhas, sem dependência, que barra o que mais prejudica a indexação.
-
-<ForBeginners>
-Um site pode estar bonito e mesmo assim ser mal lido pelo Google: uma página sem descrição, um link quebrado, uma imagem pesada demais.
-Esses erros são fáceis de cometer e difíceis de notar olhando a página.
-Um gate de qualidade é uma lista de verificações que roda sozinha antes de qualquer mudança ir para o ar, e bloqueia a publicação se algo falhar.
-Este artigo mostra o gate deste site, que você pode copiar para o seu.
-</ForBeginners>
 
 ## Por que um gate e não uma lista de conferência
 
@@ -80,10 +72,6 @@ A última etapa roda o Lighthouse CI sobre a pasta gerada, com emulação de cel
 }
 ```
 
-<PlainWords term="Core Web Vitals">
-São as métricas que o Google usa para medir a experiência de carregar e usar uma página: quanto tempo o maior elemento leva para aparecer, quanto o layout pula e quanto a página demora para responder a um toque.
-</PlainWords>
-
 O Lighthouse já pegou um problema que eu não teria visto: a capa do primeiro card da home carregava com `loading="lazy"`, e ela era justamente o maior elemento da tela no celular. Trocar para carregamento imediato só nessa imagem resolveu.
 
 ## O que fica fora do robô
@@ -91,12 +79,6 @@ O Lighthouse já pegou um problema que eu não teria visto: a capa do primeiro c
 Algumas coisas nenhum script confere bem: se o texto soa como uma pessoa, se o título tem a palavra que alguém buscaria, se a página está boa de ler no celular nos dois temas. Para isso existe um modelo de pull request com um checklist curto, que quem sobe a mudança marca.
 
 O passo que fecha o ciclo é uma regra no GitHub que exige o check verde para fazer merge na branch principal. Sem ela, o gate é uma recomendação; com ela, passa a ser o único caminho para o ar.
-
-## O que eu faria diferente
-
-Eu teria escrito o gate antes do primeiro artigo, e não depois do redesenho. Várias regras, como a que impede página de tema sem nenhum artigo, só surgiram depois que o redesenho estava pronto, e cada uma exigiu voltar em páginas já feitas.
-
-Também separaria desde o início o que é erro do que é aviso. Um título com 88 caracteres não impede a indexação, mas merece atenção; tratar os dois do mesmo jeito faria o gate ser desligado na primeira pressa.
 
 ## Para estudar mais
 

@@ -9,29 +9,17 @@ lab: testing-ai-agent-rules
 draft: false
 ---
 
-import ForBeginners from '@components/ForBeginners.astro';
 import PlainWords from '@components/PlainWords.astro';
 import ArticleRef from '@components/ArticleRef.astro';
 import Lab from '@components/Lab.astro';
 
 **Em uma frase.** A regra que não pode quebrar sai do prompt e vira código com teste determinístico; o modelo fica só com a escolha entre opções que o código já validou; e o que continua dependendo do modelo ganha uma bateria de avaliação separada, que roda antes de cada mudança de prompt.
 
-<ForBeginners>
-Um agente de IA de atendimento recebe instruções em texto, o prompt, como "não marque horário fora do expediente".
-O problema é que o modelo de linguagem segue essas instruções na maioria das vezes, não sempre, e ninguém percebe quando ele deixa de seguir.
-Testes automatizados são programas que conferem se o sistema faz o que deveria, toda vez que alguém muda alguma coisa.
-Este artigo mostra como separar o que dá para testar com certeza do que precisa de outro tipo de verificação.
-</ForBeginners>
-
 ## O problema da regra no prompt
 
 No artigo <ArticleRef slug="n8n-or-code">sobre n8n ou código</ArticleRef>, o quinto problema que encontrei nos fluxos de agente era este: regras como "não informar preço que não está na tabela", "não marcar fora do expediente" e "acionar a equipe se a pessoa relatar uma emergência" moravam dentro do prompt, e nada conferia se continuavam valendo depois da próxima alteração.
 
 Um prompt é texto em linguagem natural interpretado por um modelo probabilístico. Mudar uma frase para corrigir um comportamento pode alterar outro, longe dali, e o único jeito de descobrir é conversar com o agente até o erro aparecer, o que em produção quer dizer um cliente encontrando primeiro.
-
-<PlainWords term="determinístico">
-Um processo é determinístico quando a mesma entrada sempre gera a mesma saída. Uma função que soma dois números é; um modelo de linguagem, que pode responder de formas diferentes à mesma pergunta, não é.
-</PlainWords>
 
 A saída é dividir as regras em dois grupos e tratar cada um de um jeito.
 
@@ -65,10 +53,6 @@ public function __invoke(string $profissionalId, string $inicio): array
     return ['ok' => true, 'agendamento' => $this->agenda->reservar($profissionalId, $horario)->id];
 }
 ```
-
-<PlainWords term="ferramenta do agente">
-É uma função do sistema que o modelo de linguagem pode pedir para executar, como consultar horários ou criar um agendamento. O modelo decide quando chamar; quem executa, e confere, é o código.
-</PlainWords>
 
 Agora a regra é código, e código se testa com o que já existe. Um teste em Pest cobre o expediente sem envolver modelo nenhum:
 
@@ -136,12 +120,6 @@ docker compose run --rm lab evals    # opcional: a bateria de avaliação com um
 No teste do horário inventado, o dublê devolve 20:00 e o agente recusa. Sem a segunda conferência em `ConfirmarAgendamento`, esse teste falha.
 
 </Lab>
-
-## O que eu faria diferente
-
-Eu começaria a lista de casos de avaliação no primeiro dia de piloto, anotando cada conversa em que o agente errou. Essa lista é o ativo mais valioso de um agente em produção, e ela só existe se alguém registrar os erros enquanto eles acontecem.
-
-Também tiraria do prompt, desde o início, qualquer regra com número: horário, valor, prazo, quantidade. Toda regra com número tem uma resposta certa, e resposta certa é trabalho para o código.
 
 ## Para estudar mais
 
