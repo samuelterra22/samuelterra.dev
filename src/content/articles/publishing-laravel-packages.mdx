@@ -1,0 +1,141 @@
+---
+title: "Pacote Laravel open source: a estrutura que uso para publicar um por trimestre"
+description: "Estrutura, testes em Pest, PHPStan, matriz de versões e release automático: o molde que uso para publicar pacotes Laravel no Packagist."
+pubDate: 2026-12-22
+topic: [laravel-filament]
+level: intermediate
+tags: [laravel, open-source, packagist, pest, github-actions]
+draft: false
+---
+
+import ForBeginners from '@components/ForBeginners.astro';
+import PlainWords from '@components/PlainWords.astro';
+import ArticleRef from '@components/ArticleRef.astro';
+
+**Em uma frase.** Publicar um pacote Laravel por trimestre só é sustentável porque todos saem do mesmo molde: `spatie/laravel-package-tools`, Pest com ArchTests, PHPStan, uma matriz de versões no GitHub Actions e release com tag automática.
+
+<ForBeginners>
+Um pacote é um pedaço de código que outras pessoas instalam no próprio projeto com um comando, em vez de escrever tudo do zero.
+No mundo PHP, os pacotes ficam no Packagist e são instalados pelo Composer.
+Manter um pacote dá trabalho: ele precisa funcionar em várias versões do PHP e do Laravel, e cada mudança pode quebrar o projeto de alguém.
+Este artigo mostra a estrutura que repito em todos os meus pacotes para que esse trabalho caiba na rotina.
+</ForBeginners>
+
+## Os pacotes e o ritmo
+
+Hoje mantenho no Packagist, sob o vendor `samuelterra22`, quatro pacotes: `laravel-evolution-client`, para integrar com a Evolution API do WhatsApp; `laravel-report-generator`, para gerar relatórios; `laravel-telegram-notifications`, para mandar notificações e logs pelo Telegram; e `filament-pwa`, que transforma um painel Filament em aplicativo instalável. O `volpa-mail-laravel` segue o mesmo desenho.
+
+Quase todos nasceram de um problema de projeto. O cliente da Evolution API veio dos atendimentos no WhatsApp, os mesmos em que tratei <ArticleRef slug="whatsapp-webhook-idempotency">a resposta duplicada no webhook</ArticleRef>. O de Telegram cobre notificações e logs de erro, e o Telegram é o canal em que chegam os alertas dos meus sistemas.
+
+O ritmo de um por trimestre não vem de disciplina. Vem de não decidir de novo, a cada pacote, como organizar pasta, testes, análise estática e publicação.
+
+## O esqueleto
+
+Todo pacote começa com o `spatie/laravel-package-tools`. Ele tira do service provider o código repetitivo de registrar arquivo de configuração, comandos, migrations e views, e deixa o provider legível em poucas linhas.
+
+```php title="src/TelegramServiceProvider.php"
+class TelegramServiceProvider extends PackageServiceProvider
+{
+    public function configurePackage(Package $package): void
+    {
+        $package
+            ->name('telegram-notifications')
+            ->hasConfigFile()
+            ->hasCommands([
+                TelegramSetWebhookCommand::class,
+                TelegramGetMeCommand::class,
+                TelegramSendCommand::class,
+            ]);
+    }
+}
+```
+
+Dentro de `src/`, separo por papel, não por feature: `Contracts`, `Enums`, `Exceptions`, `Facades` e, quando o pacote conversa com uma API externa, uma pasta para o cliente HTTP e outra para os objetos de dados. Essa separação é o que permite travar regras de arquitetura em teste, como mostro adiante.
+
+O `composer.json` declara a faixa de versões que o pacote aceita, por exemplo `"illuminate/contracts": "^11.0 || ^12.0"`. Essa faixa é uma promessa, e a esteira de testes existe para cumpri-la.
+
+## Testes: Pest, Testbench e ArchTests
+
+Os testes rodam com Pest em cima do Orchestra Testbench, que sobe uma aplicação Laravel mínima só para o pacote ser testado dentro dela.
+
+<PlainWords term="Testbench">
+É uma ferramenta que cria uma aplicação Laravel de mentira durante os testes. Assim o pacote é testado como se estivesse instalado num projeto real, sem precisar de um projeto real.
+</PlainWords>
+
+Além dos testes de comportamento, cada pacote tem um `tests/ArchTest.php`. É o teste que falha quando o código quebra uma regra de organização, mesmo que tudo funcione. No pacote de Telegram, ele confere isto:
+
+```php title="tests/ArchTest.php"
+arch('it will not use debugging functions')
+    ->expect(['dd', 'dump', 'ray'])
+    ->each->not->toBeUsed();
+
+arch('all classes have strict types')
+    ->expect('SamuelTerra22\TelegramNotifications')
+    ->toUseStrictTypes();
+
+arch('contracts are interfaces')
+    ->expect('SamuelTerra22\TelegramNotifications\Contracts')
+    ->toBeInterfaces();
+
+arch('exceptions extend base exception')
+    ->expect('SamuelTerra22\TelegramNotifications\Exceptions')
+    ->toExtend(Exception::class);
+```
+
+A primeira regra sozinha já paga o arquivo: um `dd()` esquecido num pacote publicado derruba a requisição de quem instalou. As outras mantêm o pacote coerente quando eu volto a ele meses depois e já não lembro das convenções.
+
+## Análise estática e estilo
+
+O PHPStan, com a extensão Larastan, roda em todo push. Nos pacotes mais antigos uso o nível 5; no `volpa-mail-laravel`, que nasceu depois, subi para o nível 8, que exige tipos em quase tudo.
+
+<PlainWords term="análise estática">
+É a revisão automática do código sem executá-lo. A ferramenta lê os tipos e aponta, por exemplo, uma função chamada com o argumento errado antes de alguém tropeçar nisso em produção.
+</PlainWords>
+
+O estilo fica com o Laravel Pint, numa esteira que corrige e faz o commit sozinha. Discussão sobre espaço e vírgula não acontece em revisão de código porque a máquina já resolveu.
+
+## A matriz de versões
+
+É aqui que um pacote mostra se a faixa do `composer.json` é verdade. A esteira de testes do pacote de Telegram cruza três versões de PHP, duas de Laravel e duas estratégias de dependência:
+
+```yaml title=".github/workflows/run-tests.yml"
+strategy:
+  fail-fast: false
+  matrix:
+    php: ['8.2', '8.3', '8.4']
+    laravel: ['11.*', '12.*']
+    stability: [prefer-lowest, prefer-stable]
+    include:
+      - laravel: '11.*'
+        testbench: '9.*'
+      - laravel: '12.*'
+        testbench: '10.*'
+```
+
+São 12 combinações por push. O `prefer-lowest` é o que mais pega erro: ele instala a menor versão aceita de cada dependência, que é exatamente o que um projeto mais antigo vai ter. Um método que só existe na versão nova de uma dependência passa nos testes com `prefer-stable` e quebra para esse usuário.
+
+No mesmo pacote, a combinação mais recente roda com cobertura e falha abaixo de 95%. Em pacote, essa exigência é barata, porque o código é pequeno, e protege quem depende dele.
+
+## Publicação sem cerimônia
+
+A publicação é a parte que mais tirei da minha mão. A esteira de release só roda quando a de testes termina com sucesso na `main`, calcula a próxima versão a partir das mensagens de commit, cria a tag e a release no GitHub. O Packagist lê a tag e a versão nova aparece para quem instala.
+
+<PlainWords term="versionamento semântico">
+É a regra de numerar versões como MAIOR.MENOR.CORREÇÃO. Mudar o primeiro número avisa que algo pode quebrar; mudar os outros promete que quem atualizar não vai ter surpresa.
+</PlainWords>
+
+Isso só funciona com commits no padrão conventional commits: `fix:` gera uma versão de correção, `feat:` uma versão menor. Uma esteira separada atualiza o `CHANGELOG.md` a partir das releases, e o Dependabot mantém as actions atualizadas, com merge automático das atualizações menores e de correção.
+
+## O que eu faria diferente
+
+Eu teria começado o primeiro pacote já com o molde completo, inclusive ArchTests e PHPStan num nível alto. Subir o nível depois que o código existe é mais caro do que nascer nele, e é por isso que os pacotes antigos ainda estão no nível 5.
+
+Também escreveria o README antes do código. Escrever o exemplo de uso primeiro mostra onde a interface pública está complicada demais, e é mais barato corrigir isso antes da primeira versão do que depois, quando alguém já depende dela.
+
+## Para estudar mais
+
+- [Package development, na documentação do Laravel](https://laravel.com/docs/packages): a base oficial, de service providers a publicação de arquivos.
+- [spatie/laravel-package-tools](https://github.com/spatie/laravel-package-tools): o esqueleto que uso em todos os pacotes, com exemplos de cada recurso.
+- [Architecture testing, na documentação do Pest](https://pestphp.com/docs/arch-testing): todas as expectativas disponíveis para ArchTests.
+- [Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/): o padrão de mensagens que alimenta a versão automática.
+- [samuelterra22/laravel-telegram-notifications](https://github.com/samuelterra22/laravel-telegram-notifications): o pacote usado como exemplo neste artigo, com todas as esteiras citadas.
