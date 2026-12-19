@@ -1,0 +1,23 @@
+# Publicação agendada: reconstrói o site na Vercel todo dia às 07:00 (horário de Brasília),
+# para que os artigos com pubDate do dia entrem no ar e os links <ArticleRef> se completem.
+# Precisa do segredo VERCEL_DEPLOY_HOOK (Vercel, Settings, Git, Deploy Hooks, branch master).
+name: scheduled-publish
+
+on:
+  schedule:
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispara o deploy de produção
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::Segredo VERCEL_DEPLOY_HOOK ausente; nada foi publicado."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK"
