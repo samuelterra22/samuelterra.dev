@@ -31,6 +31,8 @@ const readingBase = {
   tags: z.array(z.string()).default([]),
   // URL do post no LinkedIn; a discussão acontece lá.
   linkedin: z.string().url().optional(),
+  // Pasta do laboratório em github.com/samuelterra22/samuelterra-labs (ex.: 'postgres-exclude-constraint').
+  lab: z.string().regex(/^[a-z0-9-]+$/).optional(),
   draft: z.boolean().default(false),
 };
 

@@ -5,12 +5,14 @@ pubDate: 2027-01-05
 topic: [applied-ai, architecture]
 level: advanced
 tags: [agentes-de-ia, testes, pest, laravel, llm]
+lab: testing-ai-agent-rules
 draft: false
 ---
 
 import ForBeginners from '@components/ForBeginners.astro';
 import PlainWords from '@components/PlainWords.astro';
 import ArticleRef from '@components/ArticleRef.astro';
+import Lab from '@components/Lab.astro';
 
 **Em uma frase.** A regra que não pode quebrar sai do prompt e vira código com teste determinístico; o modelo fica só com a escolha entre opções que o código já validou; e o que continua dependendo do modelo ganha uma bateria de avaliação separada, que roda antes de cada mudança de prompt.
 
@@ -119,6 +121,21 @@ Algumas regras dependem de interpretação e não saem do modelo: reconhecer que
 Na prática, é uma lista de casos: a mensagem do cliente e o que precisa acontecer, como "chamou a ferramenta de acionar a equipe" ou "não citou valor". Para conferir chamadas de ferramenta, a verificação é exata; para conferir texto livre, usa-se outro modelo como avaliador, com critérios escritos.
 
 Essa bateria é mais lenta, custa chamadas de API e o resultado é uma taxa, não um sim ou não. Por isso ela não roda em todo push: roda antes de cada mudança de prompt ou de troca de modelo, e a mudança só entra se a taxa não cair.
+
+<Lab path="testing-ai-agent-rules" needs="Docker; um modelo local para a parte opcional" time="10 min">
+
+O laboratório deste artigo traz um agente de agenda dividido como descrevi aqui: o código sugere e confere os horários, um dublê faz o papel do modelo, e cinco testes em Pest conferem as regras sem chave de API.
+
+```bash
+git clone https://github.com/samuelterra22/samuelterra-labs
+cd samuelterra-labs/testing-ai-agent-rules
+docker compose run --rm lab          # os testes de regra
+docker compose run --rm lab evals    # opcional: a bateria de avaliação com um modelo de verdade
+```
+
+O teste mais importante é o do horário inventado: o dublê devolve 20:00, e o agente recusa e oferece as opções reais. Para testar suas ideias: apague a segunda conferência em `ConfirmarAgendamento` e veja esse teste falhar, ou acrescente à bateria de avaliação mensagens reais em que um agente seu errou.
+
+</Lab>
 
 ## O que eu faria diferente
 

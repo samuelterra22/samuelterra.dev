@@ -5,12 +5,14 @@ pubDate: 2026-12-23
 topic: [architecture, laravel-filament]
 level: intermediate
 tags: [pest, arquitetura, testes, laravel, php]
+lab: pest-arch-tests
 draft: false
 ---
 
 import ForBeginners from '@components/ForBeginners.astro';
 import PlainWords from '@components/PlainWords.astro';
 import ArticleRef from '@components/ArticleRef.astro';
+import Lab from '@components/Lab.astro';
 
 **Em uma frase.** Um ArchTest transforma uma convenção do projeto (DTO é imutável, controller não fala com o banco, nada de `dd()` esquecido) num teste que falha no pull request, e isso vale mais do que a mesma regra escrita num documento.
 
@@ -110,6 +112,21 @@ arch('controllers não falam com o banco')
 ```
 
 A exceção fica escrita, com nome, no mesmo lugar da regra. Quem ler o teste daqui a um ano vê a regra e o único lugar onde ela não vale, e pode perguntar se ainda faz sentido.
+
+<Lab path="pest-arch-tests" needs="Docker" time="10 min">
+
+O laboratório deste artigo traz um projeto PHP pequeno, com as camadas de um sistema de agenda e sete regras de arquitetura, e quatro erros comuns prontos para você aplicar e ver qual regra pega cada um.
+
+```bash
+git clone https://github.com/samuelterra22/samuelterra-labs
+cd samuelterra-labs/pest-arch-tests
+docker compose run --rm lab      # tudo passa
+docker compose run --rm lab 3    # controller gravando direto na infraestrutura
+```
+
+Os erros vão de um `dd()` esquecido a um DTO que perdeu o `readonly`. Para testar suas ideias: escreva em `tests/ArchTest.php` uma regra para uma convenção do seu projeto, ou use `->ignoring()` para registrar uma exceção legítima.
+
+</Lab>
 
 ## O que eu faria diferente
 

@@ -179,6 +179,10 @@ for (const file of walk(CONTENT).filter((f) => f.endsWith('.mdx') && !f.split('/
     for (const piece of ['**Em uma frase.**', '<ForBeginners>', '<PlainWords', '## O que eu faria diferente', '## Para estudar mais'])
       if (!text.includes(piece)) err(where, `falta ${piece}`);
     if (/\{\/\*\s*confirmar:/.test(text)) err(where, 'ainda tem comentário "confirmar:" pendente');
+    // Laboratório: quem declara `lab` no frontmatter precisa mostrar o bloco <Lab> da mesma pasta.
+    const lab = text.match(/^lab:\s*(\S+)/m)?.[1];
+    if (lab && !text.includes(`<Lab path="${lab}"`)) err(where, `declara lab: ${lab} mas não tem <Lab path="${lab}">`);
+    if (!lab && /<Lab\s/.test(text)) err(where, 'tem <Lab> mas não declara lab no frontmatter');
     // Link interno no corpo: com dois ou mais artigos no ar, todo artigo aponta para pelo menos um outro.
     if (published.length >= 2 && !/\]\(\/articles\/[^)]+\)|<ArticleRef\s/.test(body))
       err(where, 'nenhum link para outro artigo do site no corpo (ver docs/quality.md, Links internos)');

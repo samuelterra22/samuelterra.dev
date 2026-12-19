@@ -28,6 +28,7 @@ Antes de qualquer coisa, leia o que o pedido exige:
 - O formato fixo de artigo está em `src/content/articles/_template.mdx`; `<ForBeginners>` e `<PlainWords>` são obrigatórios nos artigos, opcionais nas notas.
 - Nível (`beginner`, `intermediate`, `advanced`) e tema são obrigatórios em tudo que é leitura.
 - Todo artigo aponta no corpo para outros artigos do site com `<ArticleRef>`, e todo artigo novo é linkado pelos antigos do mesmo tema (`docs/quality.md`, Links internos).
+- Artigo prático tem laboratório em github.com/samuelterra22/samuelterra-labs, com o campo `lab` e o bloco `<Lab>` (`docs/quality.md`, Laboratórios).
 - `pubDate` no futuro agenda a publicação; a build diária publica no dia (`docs/quality.md`, Publicação agendada).
 
 ## Qualidade
