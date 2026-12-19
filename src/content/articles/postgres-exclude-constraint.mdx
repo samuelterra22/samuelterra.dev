@@ -5,12 +5,14 @@ pubDate: 2027-01-06
 topic: [architecture, laravel-filament]
 level: intermediate
 tags: [postgresql, agenda, laravel, banco-de-dados, concorrencia]
+lab: postgres-exclude-constraint
 draft: false
 ---
 
 import ForBeginners from '@components/ForBeginners.astro';
 import PlainWords from '@components/PlainWords.astro';
 import ArticleRef from '@components/ArticleRef.astro';
+import Lab from '@components/Lab.astro';
 
 **Em uma frase.** Conferir no código se o horário está livre não impede que duas pessoas reservem o mesmo horário no mesmo segundo; uma restrição `EXCLUDE` no PostgreSQL impede, porque quem recusa o segundo agendamento é o banco.
 
@@ -84,11 +86,13 @@ Três escolhas merecem explicação. A coluna `periodo` é gerada a partir de `i
 
 Com a restrição no lugar, o código não precisa mais confiar na consulta prévia, mas precisa tratar a recusa do banco. O PostgreSQL devolve o código de erro `23P01`, `exclusion_violation`, e é ele que vira a mensagem para quem tentou agendar.
 
+Há um segundo código a tratar. Quando duas gravações acontecem exatamente juntas, as duas podem se travar ao conferir a restrição, e o PostgreSQL desfaz uma delas com `40P01`, deadlock. O efeito para quem reserva é o mesmo, horário indisponível, então os dois códigos levam à mesma resposta.
+
 ```php title="app/Agenda/ReservarHorario.php"
 try {
     return Agendamento::create($dados);
 } catch (QueryException $e) {
-    if ($e->getCode() === '23P01') {
+    if (in_array($e->getCode(), ['23P01', '40P01'], true)) {
         throw new HorarioIndisponivel($dados['inicio']);
     }
 
@@ -115,6 +119,20 @@ it('aceita um atendimento que começa quando o anterior termina', function () {
 ```
 
 Esse teste precisa rodar num PostgreSQL de verdade, não no SQLite que muitos projetos usam nos testes, porque o SQLite não tem `EXCLUDE`. Com o Laravel Sail, que uso em todo ambiente local, dá para rodar os testes no mesmo PostgreSQL, na mesma versão de produção.
+
+<Lab path="postgres-exclude-constraint" needs="Docker" time="5 min">
+
+O laboratório deste artigo dispara duas reservas para o mesmo horário ao mesmo tempo, numa tabela sem restrição e numa com `EXCLUDE`, e mostra quantos agendamentos sobram em cada uma.
+
+```bash
+git clone https://github.com/samuelterra22/samuelterra-labs
+cd samuelterra-labs/postgres-exclude-constraint
+docker compose run --rm lab
+```
+
+A tabela sem restrição termina com 2 agendamentos no mesmo horário; a com `EXCLUDE` termina com 1, e a outra reserva recebe o erro `23P01`. Para testar suas ideias: troque `'[)'` por `'[]'` e veja o horário encostado ser recusado, ou rode com `ESPERA=0` para ver a corrida ficar rara, mas não impossível.
+
+</Lab>
 
 ## O que eu faria diferente
 

@@ -76,6 +76,13 @@ Fica no modelo de pull request (`.github/pull_request_template.md`) e é marcado
 - Ritmo combinado: quatro a cinco artigos por semana no site, de segunda a sexta, e cerca de três posts por semana no LinkedIn.
 - Para conferir como o site fica num dia futuro: `PUBLISH_DATE=2027-01-07 npm run build && PUBLISH_DATE=2027-01-07 node scripts/check-site.mjs`. Antes de abrir o pull request de um lote, rode isso para cada data do lote.
 
+## Laboratórios
+
+- Artigo prático tem laboratório: o código para a pessoa rodar na própria máquina, mudar e ver o efeito, numa pasta do repositório público [samuelterra-labs](https://github.com/samuelterra22/samuelterra-labs), com o mesmo nome do slug do artigo.
+- Cada pasta tem `README.md` (o que precisa, tempo, comando, resultado esperado e "Mude e observe"), `compose.yaml` com um serviço `lab` e um `test.sh`. A esteira do repositório sobe e testa todos em cada mudança e toda segunda-feira.
+- No artigo, o campo `lab` do frontmatter e o bloco `<Lab path="..." needs="..." time="...">`, logo antes de "O que eu faria diferente", com o comando, o que a pessoa deve ver e pelo menos uma sugestão do que mudar. O gate barra quem declara um sem o outro.
+- O laboratório entra no repositório antes de o artigo ir ao ar, e com a esteira verde.
+
 ## Links internos
 
 Cada artigo é uma porta para os outros. Quem chega pelo Google lendo um texto deve ter motivo para ler o próximo, e o Google entende melhor o assunto de um site cujas páginas se apontam entre si.

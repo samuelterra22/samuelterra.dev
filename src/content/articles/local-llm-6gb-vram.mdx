@@ -5,12 +5,14 @@ pubDate: 2027-01-07
 topic: [applied-ai, hardware]
 level: beginner
 tags: [llm-local, lm-studio, gguf, docker, gpu]
+lab: local-llm-6gb-vram
 draft: false
 ---
 
 import ForBeginners from '@components/ForBeginners.astro';
 import PlainWords from '@components/PlainWords.astro';
 import ArticleRef from '@components/ArticleRef.astro';
+import Lab from '@components/Lab.astro';
 
 **Em uma frase.** Com 6 GB de VRAM cabe com folga um modelo de 3 a 4 bilhões de parâmetros e, no limite, um de 7 a 8 bilhões quantizado em 4 bits, e o LM Studio expõe esse modelo numa API compatível com a da OpenAI que qualquer sistema, inclusive um container Docker, consegue chamar.
 
@@ -97,6 +99,20 @@ No Docker Desktop, no Windows e no macOS, `host.docker.internal` já existe; a l
 Um modelo de 7 bilhões quantizado não substitui os modelos grandes de API em raciocínio longo ou em código complexo. Ele vai bem em tarefas curtas e repetitivas: classificar uma mensagem, extrair campos de um texto, resumir, rascunhar algo que uma pessoa vai revisar.
 
 Também é útil para entender como os modelos funcionam por dentro. Ver o efeito do tamanho do contexto na memória, ou da quantização na qualidade, ensina mais do que ler sobre isso, e ajuda a entender limites que as ferramentas maiores também têm, como os de contexto que comentei no artigo sobre <ArticleRef slug="claude-code-without-rag">como o Claude Code encontra o que ler</ArticleRef>.
+
+<Lab path="local-llm-6gb-vram" needs="Docker, LM Studio e uma placa de vídeo" time="15 min">
+
+O laboratório deste artigo é um container que chama o modelo carregado no seu LM Studio, roda três tarefas curtas (classificar, extrair e resumir uma mensagem) e mede o tempo e os tokens por segundo da sua máquina.
+
+```bash
+git clone https://github.com/samuelterra22/samuelterra-labs
+cd samuelterra-labs/local-llm-6gb-vram
+docker compose run --rm lab
+```
+
+Antes de rodar, ligue o servidor do LM Studio com a opção de servir na rede local ativa. Para testar suas ideias: compare um modelo de 3 a 4 bilhões com um de 7 a 8 bilhões, reduza as camadas na GPU para ver a velocidade cair, ou troque as tarefas do script por mensagens reais do seu caso.
+
+</Lab>
 
 ## O que eu faria diferente
 
