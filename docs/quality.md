@@ -29,6 +29,8 @@ Em cada página gerada:
 
 No peso dos arquivos: PNG e JPG até 250 KB, WebP e AVIF até 200 KB, fonte até 120 KB, CSS e JS até 60 KB cada.
 
+Antes do gate, o texto passa pelas checagens de `docs/writing-checks.md` (nada inventado, projeto no estado de hoje, didático na medida, voz de Samuel, commits no nome dele). O agente faz isso sozinho, sem pedido.
+
 No conteúdo publicado (fora de `draft: true`):
 
 - nenhuma marca de texto de máquina: travessão, reticências em um caractere, aspas curvas, espaço invisível, emoji;
@@ -73,7 +75,7 @@ Fica no modelo de pull request (`.github/pull_request_template.md`) e é marcado
 ## Publicação agendada
 
 - Um artigo com `pubDate` no futuro entra no repositório já pronto, passa pelo gate e só aparece no site na build do dia dele. A esteira `.github/workflows/scheduled-publish.yml` reconstrói o site na Vercel todo dia às 07:00 (horário de Brasília), pelo deploy hook guardado no segredo `VERCEL_DEPLOY_HOOK`.
-- Ritmo combinado: quatro a cinco artigos por semana no site, de segunda a sexta, e cerca de três posts por semana no LinkedIn.
+- Ritmo combinado: no site, um artigo a cada dois dias, fins de semana incluídos, pulando feriados; no LinkedIn, cerca de três posts por semana, cada um no dia do artigo ou depois.
 - Para conferir como o site fica num dia futuro: `PUBLISH_DATE=2027-01-07 npm run build && PUBLISH_DATE=2027-01-07 node scripts/check-site.mjs`. Antes de abrir o pull request de um lote, rode isso para cada data do lote.
 
 ## Laboratórios

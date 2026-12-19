@@ -87,3 +87,5 @@ Depois: "Publiquei um pacote Laravel para a Evolution API. O que ele resolve, em
 Antes: "O Basal foi uma experiência de aprendizado valiosa que me permitiu crescer como profissional."
 
 Depois: "O Basal teve um dentista pagante, que usou um mês e cancelou. Construí para psicologia e vendi para odontologia. Hoje tenho um portão: três clientes pagantes sem customização antes de qualquer módulo."
+
+As checagens que o agente faz sozinho antes de entregar qualquer texto estão em `docs/writing-checks.md`.

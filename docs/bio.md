@@ -75,6 +75,19 @@ Nunca publicar: regra de negócio, dado, nome de pessoa, número do contrato, de
 - Projetos próprios para mostrar: Sopro (ditado por voz em tempo real no Windows com PySide6, RealtimeSTT e faster-whisper, usado todo dia); chatbot de WhatsApp Cloud API em n8n com memória semântica em pgvector; Kids Studio (pipeline de vídeo infantil com IA local, só a engenharia); template base laravel-filament-base (privado).
 - Docência e palestra: workshop "Desenvolvimento de aplicações Laravel: ferramentas, performance e qualidade com IA" para a equipe de desenvolvimento da UFLA em 09/09/2026, 2h. Material público: github.com/samuelterra22/workshop-ufla-laravel (projeto de referência com quality gate de Pint, Rector, PHPStan/Larastan, PHPInsights, Pest, cobertura e composer audit; Sail, SQLite ou Codespaces; Filament 4; monitoramento com Prometheus, Alertmanager, cAdvisor e Grafana; laboratório com três defeitos plantados; MIT). Candidato a professor de TI com foco em IA na Fagammon (out/2026); a candidatura não entra no site.
 
+## Projetos e status
+
+Consulte antes de citar um projeto em qualquer texto (`docs/writing-checks.md`, item 2). Projeto fora desta tabela ou com status "confirmar" vira pergunta para Samuel, não texto. Atualize a tabela quando ele contar uma mudança.
+
+| Projeto | Status | Como pode aparecer |
+|---|---|---|
+| Volpa Connect | Em desenvolvimento (dez/2026) | Só com o que Samuel contar sobre ele |
+| Volpa Chat | Congelado em dez/2026, substituído pelo Volpa Connect | Sem o nome; fatos da especificação podem ser usados como "uma plataforma de atendimento pelo WhatsApp" |
+| Plataforma de links rastreáveis (TrackForge) | Só especificação (abr/2026) | Sem o nome |
+| Pacotes Laravel no Packagist | Publicados e mantidos | Pelo nome, com link para o repositório |
+| Volpa Screen | Confirmar | Confirmar |
+| Positivamente Clínica de Especialidades | Cliente, autorizada | Pelo nome, com link para clinicapositivamente.com.br |
+
 ## Página Sobre
 
 Texto aprovado em `docs/about.md`. Foto: `src/assets/brand/avatar.png`, autorizada para o site. O resumo do LinkedIn pode servir de fonte de fatos, não de tom; o tom é o de `docs/voice.md`.

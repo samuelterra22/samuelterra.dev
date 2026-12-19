@@ -5,7 +5,7 @@ description: Escreve o post do LinkedIn que divulga um artigo, nota ou trilha j�
 
 # Post do LinkedIn
 
-Leia `docs/voice.md` e o arquivo do conteúdo em `src/content` indicado pelo slug. Se o arquivo ainda estiver com `draft: true`, avise e pare.
+Leia `docs/voice.md`, `docs/writing-checks.md` e o arquivo do conteúdo em `src/content` indicado pelo slug. Se o arquivo ainda estiver com `draft: true`, avise e pare.
 
 ## Formato
 
@@ -16,6 +16,10 @@ Leia `docs/voice.md` e o arquivo do conteúdo em `src/content` indicado pelo slu
 5. Até três hashtags, só no fim, em minúsculas, sem acento.
 
 Texto puro: sem markdown, sem negrito, sem emoji, sem travessão longo, sem lista com marcadores. Entre 600 e 1.100 caracteres.
+
+## Antes de entregar
+
+O post só usa fatos que estão no artigo publicado. Rode as checagens de `docs/writing-checks.md` sem esperar pedido, em especial fecho de efeito, antítese e "não é X, é Y", que são as marcas mais comuns em post. Varie a estrutura entre posts da mesma semana.
 
 ## Entrega
 

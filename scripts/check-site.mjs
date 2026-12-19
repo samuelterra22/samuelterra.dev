@@ -166,6 +166,15 @@ const marks = [
   [/[‘’“”]/, 'aspas curvas'],
   [/[\u00a0\u200b]/, 'espaço invisível'],
   [/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u, 'emoji'],
+  // Molduras e vocabulário de texto de máquina (docs/writing-checks.md, item 4).
+  [/\b(a verdade é que|no fim das contas|vale ressaltar|é importante destacar|nesse sentido|no cenário atual|em um mundo cada vez mais|você já parou para pensar)\b/i, 'moldura pronta'],
+  [/\b(incrível|poderos[oa]s?|revolucionári[oa]s?|transformador[ae]?s?|alavanc\w+|potencializ\w+|desbloque\w+|virada de chave)\b/i, 'vocabulário inflado'],
+];
+// Estruturas que quase sempre denunciam máquina, mas têm usos legítimos: avisam, não barram.
+const tells = [
+  [/\bnão é [^.;:!?\n]{1,60}, é /i, '"não é X, é Y"'],
+  [/\bnão precisa de [^.\n]{1,40}\. Precisa de/i, '"não precisa de X. Precisa de Y"'],
+  [/\b(O resultado|O segredo|O problema)\?/, 'dois-pontos ou pergunta de revelação'],
 ];
 for (const file of walk(CONTENT).filter((f) => f.endsWith('.mdx') && !f.split('/').pop().startsWith('_'))) {
   const where = relative('.', file);
@@ -174,6 +183,7 @@ for (const file of walk(CONTENT).filter((f) => f.endsWith('.mdx') && !f.split('/
   const body = text.replace(/^---[\s\S]*?---/, '').replace(/```[\s\S]*?```/g, '');
 
   for (const [re, name] of marks) if (re.test(body)) err(where, `marca de texto de máquina: ${name}`);
+  for (const [re, name] of tells) if (re.test(body)) warn(where, `possível marca de texto de máquina: ${name} (ver docs/writing-checks.md)`);
 
   if (file.includes('/articles/')) {
     for (const piece of ['**Em uma frase.**', '## Para estudar mais'])

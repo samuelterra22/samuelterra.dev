@@ -6,7 +6,7 @@ Antes de qualquer coisa, leia o que o pedido exige:
 
 - `docs/brand.md` antes de tocar em qualquer coisa visual (tokens, componentes, layout, capas).
 - `docs/components.md` antes de criar ou alterar um componente.
-- `docs/voice.md` antes de escrever qualquer texto que a pessoa vai ler.
+- `docs/voice.md` e `docs/writing-checks.md` antes de escrever qualquer texto que a pessoa vai ler. As checagens de `writing-checks.md` (nada inventado, projeto no estado de hoje, didático na medida, voz de Samuel) são feitas sempre, sem Samuel pedir.
 - `docs/bio.md` antes de citar carreira, formação, publicações ou projetos.
 - `docs/quality.md` antes de abrir pull request: o gate e o checklist.
 - `docs/proposal.md` para a arquitetura, as coleções, o formato de artigo e o backlog.
@@ -15,7 +15,7 @@ Antes de qualquer coisa, leia o que o pedido exige:
 
 - Código em inglês: rotas, pastas, arquivos, componentes, classes, variáveis, tokens, coleções, campos de frontmatter, skills e mensagens de commit.
 - Tela em português do Brasil: rótulos, títulos, conteúdo, textos de interface e comentários que explicam regra de negócio. A ponte entre os dois é `src/lib/labels.ts`; nunca escreva um rótulo em português fora dele.
-- Commits no padrão conventional commits, em inglês, um assunto por commit. Nunca `git push --force`.
+- Commits no padrão conventional commits, em inglês, um assunto por commit, sempre com autor Samuel Terra e sem nenhuma assinatura ou trailer de IA (`docs/writing-checks.md`, item 5). Nunca `git push --force`.
 - Cores, fontes, espaços e raios só pelos tokens de `src/styles/tokens.css`, expostos ao Tailwind em `src/styles/global.css`. Nenhum valor solto em CSS de componente; nenhum `#hex` fora de `tokens.css`.
 - Sem dependência nova sem perguntar. Sem framework de UI. Sem JavaScript no cliente além do botão de tema, da busca (Pagefind) e do botão de copiar código.
 - Imagens pelo `astro:assets`, sempre com `width` e `height`. Nenhuma foto de banco, nenhuma ilustração gerada.
