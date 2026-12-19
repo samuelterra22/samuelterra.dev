@@ -1,0 +1,43 @@
+---
+// "Teste você mesmo": o laboratório do artigo, com o código no repositório samuelterra-labs.
+// O conteúdo (passos, resultado esperado, o que mudar) vem no slot, escrito no MDX.
+// Uso: <Lab path="postgres-exclude-constraint" needs="Docker" time="5 min"> ... </Lab>
+import { site, ui } from '@lib/labels';
+
+interface Props {
+  path: string;
+  needs: string;
+  time: string;
+}
+const { path, needs, time } = Astro.props;
+const href = `${site.labs}/tree/main/${path}`;
+---
+
+<section class="lab my-10 rounded-xl border border-signal bg-signal-tint px-5 py-6 sm:px-7" aria-labelledby="lab-title">
+  <h2 id="lab-title" class="mt-0 mb-3 flex items-center gap-3">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0 text-signal"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>
+    {ui.labTitle}
+  </h2>
+  <dl class="meta m-0 flex flex-wrap gap-x-6 gap-y-1">
+    <div class="flex gap-2"><dt>{ui.labNeeds}:</dt><dd class="m-0 text-ink">{needs}</dd></div>
+    <div class="flex gap-2"><dt>{ui.labTime}:</dt><dd class="m-0 text-ink">{time}</dd></div>
+  </dl>
+  <div class="lab-body mt-4">
+    <slot />
+  </div>
+  <a href={href} class="mt-2 inline-flex min-h-touch items-center gap-2 font-semibold text-signal-text no-underline hover:underline" rel="noopener">
+    {ui.labOpen} <span aria-hidden="true">&rarr;</span>
+  </a>
+</section>
+
+<style>
+  .lab h2 {
+    margin-top: 0;
+  }
+  .lab-body :global(p:last-child) {
+    margin-bottom: var(--space-2);
+  }
+  .lab-body :global(.expressive-code) {
+    margin: var(--space-4) 0;
+  }
+</style>

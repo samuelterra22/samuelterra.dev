@@ -1,0 +1,130 @@
+---
+title: "PostgreSQL EXCLUDE: como impedir agendamento sobreposto no banco"
+description: "Como usar a restrição EXCLUDE do PostgreSQL com tstzrange e btree_gist para que dois agendamentos nunca ocupem o mesmo horário, com migration Laravel."
+pubDate: 2027-01-06
+topic: [architecture, laravel-filament]
+level: intermediate
+tags: [postgresql, agenda, laravel, banco-de-dados, concorrencia]
+lab: postgres-exclude-constraint
+draft: false
+---
+
+import PlainWords from '@components/PlainWords.astro';
+import ArticleRef from '@components/ArticleRef.astro';
+import Lab from '@components/Lab.astro';
+
+**Em uma frase.** Conferir no código se o horário está livre não impede que duas pessoas reservem o mesmo horário no mesmo segundo; uma restrição `EXCLUDE` no PostgreSQL impede, porque quem recusa o segundo agendamento é o banco.
+
+## A checagem que não segura
+
+O código de agenda quase sempre começa assim: antes de criar o agendamento, consulte se existe outro do mesmo profissional que se sobreponha ao horário pedido; se não existir, crie.
+
+```php
+$ocupado = Agendamento::where('profissional_id', $profissionalId)
+    ->where('inicio', '<', $fim)
+    ->where('fim', '>', $inicio)
+    ->exists();
+
+if (! $ocupado) {
+    Agendamento::create([...]);
+}
+```
+
+Entre o `exists()` e o `create()` há um intervalo. Se dois pedidos para o mesmo horário chegam ao mesmo tempo, os dois consultam, os dois veem a agenda livre e os dois gravam. É uma condição de corrida, a mesma família de problema da resposta duplicada no WhatsApp.
+
+Num agente de IA que agenda, esse cenário deixa de ser raro. O agente e a recepção trabalham em paralelo na mesma agenda, e no artigo sobre <ArticleRef slug="testing-ai-agent-rules">como testar as regras de um agente</ArticleRef> eu mostrei a ferramenta que confere o horário antes de reservar. Ela reduz o problema; não elimina, porque a conferência e a gravação continuam sendo dois passos.
+
+## O que a restrição EXCLUDE faz
+
+O PostgreSQL tem um tipo de restrição que generaliza a de unicidade. Uma `UNIQUE` diz "não pode haver duas linhas com valores iguais nesta coluna". Uma `EXCLUDE` diz "não pode haver duas linhas em que estas comparações sejam todas verdadeiras", e a comparação pode ser qualquer operador, inclusive o de sobreposição de intervalos.
+
+Para a agenda, a regra é: não pode haver dois agendamentos com o mesmo profissional (`=`) e períodos que se sobrepõem (`&&`). O banco confere isso dentro da própria transação, com o índice travando a disputa. Se dois pedidos chegam juntos, um grava e o outro recebe erro.
+
+## A migration
+
+Três detalhes preparam o terreno. As colunas `inicio` e `fim` precisam ser `timestamptz` (no Laravel, `timestampTz`), e o período vira uma coluna do tipo `tstzrange`, um intervalo de data e hora com fuso. A extensão `btree_gist` precisa estar ativa, porque ela permite misturar, no mesmo índice GiST, a igualdade de um ID com a sobreposição de intervalos.
+
+<PlainWords term="índice GiST">
+É um tipo de índice do PostgreSQL feito para dados que não se ordenam numa linha só, como intervalos e formas geométricas. É ele que permite ao banco encontrar rápido qualquer período que encosta em outro.
+</PlainWords>
+
+```php title="database/migrations/2027_01_06_000000_add_no_overlap_to_agendamentos.php"
+public function up(): void
+{
+    DB::statement('CREATE EXTENSION IF NOT EXISTS btree_gist');
+
+    DB::statement(<<<'SQL'
+        ALTER TABLE agendamentos
+        ADD COLUMN periodo tstzrange
+            GENERATED ALWAYS AS (tstzrange(inicio, fim, '[)')) STORED
+    SQL);
+
+    DB::statement(<<<'SQL'
+        ALTER TABLE agendamentos
+        ADD CONSTRAINT agendamentos_sem_sobreposicao
+        EXCLUDE USING gist (profissional_id WITH =, periodo WITH &&)
+        WHERE (status <> 'cancelado')
+    SQL);
+}
+```
+
+Três escolhas merecem explicação. A coluna `periodo` é gerada a partir de `inicio` e `fim`, então o resto do sistema continua lendo e gravando as duas colunas de sempre. O `'[)'` diz que o início entra no intervalo e o fim não: um atendimento das 9h às 10h não conflita com outro das 10h às 11h. E o `WHERE` final deixa os agendamentos cancelados fora da regra, para que um horário liberado possa ser ocupado de novo.
+
+## Tratar o erro do jeito certo
+
+Com a restrição no lugar, o código não precisa mais confiar na consulta prévia, mas precisa tratar a recusa do banco. O PostgreSQL devolve o código de erro `23P01`, `exclusion_violation`, e é ele que vira a mensagem para quem tentou agendar.
+
+Há um segundo código a tratar. Quando duas gravações acontecem exatamente juntas, as duas podem se travar ao conferir a restrição, e o PostgreSQL desfaz uma delas com `40P01`, deadlock. O efeito para quem reserva é o mesmo, horário indisponível, então os dois códigos levam à mesma resposta.
+
+```php title="app/Agenda/ReservarHorario.php"
+try {
+    return Agendamento::create($dados);
+} catch (QueryException $e) {
+    if (in_array($e->getCode(), ['23P01', '40P01'], true)) {
+        throw new HorarioIndisponivel($dados['inicio']);
+    }
+
+    throw $e;
+}
+```
+
+A consulta prévia continua útil, só que como experiência e não como garantia. Ela permite mostrar na tela os horários livres e evitar a maioria dos conflitos antes de acontecerem; o banco garante os que escapam.
+
+Um teste cobre o caso de borda que mais importa, o horário encostado:
+
+```php title="tests/Feature/Agenda/SobreposicaoTest.php"
+it('aceita um atendimento que começa quando o anterior termina', function () {
+    $a = Agendamento::factory()->create(['inicio' => '2027-01-11 09:00', 'fim' => '2027-01-11 10:00']);
+
+    $b = app(ReservarHorario::class)([
+        'profissional_id' => $a->profissional_id,
+        'inicio' => '2027-01-11 10:00',
+        'fim' => '2027-01-11 11:00',
+    ]);
+
+    expect($b->exists)->toBeTrue();
+});
+```
+
+Esse teste precisa rodar num PostgreSQL de verdade, não no SQLite que muitos projetos usam nos testes, porque o SQLite não tem `EXCLUDE`. Com o Laravel Sail, que uso em todo ambiente local, dá para rodar os testes no mesmo PostgreSQL, na mesma versão de produção.
+
+<Lab path="postgres-exclude-constraint" needs="Docker" time="5 min">
+
+Duas reservas para o mesmo horário, disparadas juntas, numa tabela sem restrição e noutra com `EXCLUDE`.
+
+```bash
+git clone https://github.com/samuelterra22/samuelterra-labs
+cd samuelterra-labs/postgres-exclude-constraint
+docker compose run --rm lab
+```
+
+A tabela sem restrição termina com 2 agendamentos no mesmo horário; a com `EXCLUDE` termina com 1, e a outra reserva recebe o erro `23P01`. Trocando `'[)'` por `'[]'`, o horário encostado passa a ser recusado. Com `ESPERA=0` a corrida fica rara, mas ainda acontece.
+
+</Lab>
+
+## Para estudar mais
+
+- [Restrições de exclusão, na documentação do PostgreSQL](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-EXCLUSION): a definição oficial e os requisitos de índice.
+- [Tipos de intervalo](https://www.postgresql.org/docs/current/rangetypes.html): `tstzrange`, os limites `[)` e o operador `&&`, com o próprio exemplo de reserva de sala.
+- [A extensão btree_gist](https://www.postgresql.org/docs/current/btree-gist.html): por que ela é necessária para misturar igualdade e sobreposição.
+- [Códigos de erro do PostgreSQL](https://www.postgresql.org/docs/current/errcodes-appendix.html): onde fica o `23P01` e os outros erros de restrição.

@@ -10,7 +10,7 @@ Leia `docs/voice.md` e o arquivo do conteúdo em `src/content` indicado pelo slu
 ## Formato
 
 1. Gancho na primeira linha: uma frase concreta, com número ou situação real, que se sustente sozinha antes do "ver mais". Nunca "Fico feliz em compartilhar", nunca pergunta retórica.
-2. Três ideias do texto, uma por parágrafo de uma ou duas frases, com uma linha em branco entre elas. A seção "O que eu faria diferente" costuma render a melhor delas.
+2. Três ideias do texto, uma por parágrafo de uma ou duas frases, com uma linha em branco entre elas. Quando o artigo tem a seção "O que eu faria diferente", ela costuma render a melhor delas.
 3. Uma pergunta real para quem lê, que tenha resposta.
 4. O link, na última linha: `https://samuelterra.dev/<rota>`.
 5. Até três hashtags, só no fim, em minúsculas, sem acento.

@@ -59,7 +59,7 @@ Tipos de conteúdo, cada um uma collection do Astro com schema próprio:
 
 | Tipo | URL e coleção | Tamanho e forma | Exemplo do backlog |
 | --- | --- | --- | --- |
-| Artigo | /articles/\[slug\], coleção `articles` | 1.200 a 3.000 palavras, com código, decisões e trade-offs | PHP-FPM vs Octane sobre FrankenPHP |
+| Artigo | /articles/\[slug\], coleção `articles` | 600 a 3.000 palavras, com código, decisões e trade-offs | PHP-FPM vs Octane sobre FrankenPHP |
 | Nota | /articles/notes/\[slug\], coleção `notes` | 150 a 500 palavras, uma coisa aprendida, datada | HNSW no lugar de ivfflat no pgvector |
 | Trilha | /articles/paths/\[slug\], coleção `paths` | Sequência ordenada de artigos e notas, com leitura externa, para quem quer estudar | IA local do zero com 6 GB de VRAM |
 | Projeto | /projects/\[slug\], coleção `projects` | Estudo de caso de 400 a 800 palavras | Sopro, ditado por voz |
@@ -81,7 +81,7 @@ Estrutura fixa de um artigo:
 4. **Para quem está começando**: três a cinco linhas em linguagem comum. O que é, por que importa, onde aparece na vida real. Quem já sabe passa reto.
 5. Corpo: contexto, decisão, código, trade-offs, resultado medido. Tom de quem fez, não de quem leu a respeito.
 6. Caixas **em palavras simples** no meio do corpo: quando entra um termo pesado (HNSW, modo worker, multi-tenancy), uma caixa recolhida explica em duas frases. No MDX é o componente `<PlainWords term="…">`; o termo é definido uma vez no glossário (/articles/glossary) e reaproveitado.
-7. **O que eu faria diferente**: a seção de honestidade. É o que separa um artigo seu de um tutorial genérico, e é o trecho que mais rende no LinkedIn.
+7. **O que eu faria diferente** (opcional, só com experiência real): a seção de honestidade. É o que separa um artigo seu de um tutorial genérico, e é o trecho que mais rende no LinkedIn.
 8. **Para estudar mais**: três a cinco referências, cada uma com uma linha dizendo por que entrou.
 9. Rodapé: publicado em, atualizado em, série, artigos relacionados e o link do post no LinkedIn, onde fica a discussão.
 

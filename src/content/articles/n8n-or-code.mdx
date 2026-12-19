@@ -12,6 +12,7 @@ draft: false
 import { Image } from 'astro:assets';
 import ForBeginners from '@components/ForBeginners.astro';
 import PlainWords from '@components/PlainWords.astro';
+import ArticleRef from '@components/ArticleRef.astro';
 import strengths from '../../assets/articles/n8n-or-code/n8n-strengths.png';
 import raceCondition from '../../assets/articles/n8n-or-code/race-condition.png';
 import coreAndEdges from '../../assets/articles/n8n-or-code/core-and-edges.png';
@@ -62,7 +63,7 @@ No WhatsApp ninguém escreve um parágrafo. A pessoa manda "oi", depois "queria 
 
 Os fluxos tentam resolver isso com um buffer: guardam as mensagens, esperam alguns segundos e processam tudo junto. O detalhe é que cada mensagem dispara uma execução própria, e todas acordam mais ou menos juntas.
 
-Sem uma checagem de "eu ainda sou a última mensagem?", duas ou três execuções leem o mesmo buffer e respondem. É uma condição de corrida clássica, e ela aparece justamente nos horários de mais movimento.
+Sem uma checagem de "eu ainda sou a última mensagem?", duas ou três execuções leem o mesmo buffer e respondem. É uma condição de corrida clássica, e ela aparece justamente nos horários de mais movimento. A correção completa, com fila e atraso, está no artigo sobre <ArticleRef slug="whatsapp-webhook-idempotency">idempotência e fila no webhook do WhatsApp</ArticleRef>.
 
 <PlainWords term="condição de corrida">
 Acontece quando duas tarefas rodam ao mesmo tempo e o resultado depende de qual termina primeiro. Aqui, várias execuções disputam o mesmo buffer e todas acham que devem responder.
@@ -85,7 +86,7 @@ Provedores de webhook reenviam eventos quando não recebem confirmação a tempo
 
 Quando a recepção entra na conversa, o agente precisa ficar quieto por um tempo e depois voltar. Encontrei bloqueio configurado para durar quase dois meses.
 
-Encontrei também fluxo que bloqueava o próprio agente, porque não distinguia a mensagem enviada pela API da mensagem enviada pela pessoa no celular.
+Encontrei também fluxo que bloqueava o próprio agente, porque não distinguia a mensagem enviada pela API da mensagem enviada pela pessoa no celular. Mostro como resolver os dois casos no artigo sobre <ArticleRef slug="whatsapp-human-handoff">handoff humano no WhatsApp</ArticleRef>.
 
 ### 4. Segredo dentro do arquivo do fluxo
 
@@ -93,7 +94,7 @@ Exportar e compartilhar um fluxo é muito fácil, e por isso a chave de API escr
 
 ### 5. Nada testa as regras que importam
 
-"Não informar preço que não está na tabela", "não marcar fora do expediente", "acionar a equipe se a pessoa relatar uma emergência". No fluxo visual essas regras moram dentro do prompt, e ninguém sabe se continuam valendo depois da próxima alteração.
+"Não informar preço que não está na tabela", "não marcar fora do expediente", "acionar a equipe se a pessoa relatar uma emergência". No fluxo visual essas regras moram dentro do prompt, e ninguém sabe se continuam valendo depois da próxima alteração. Escrevi sobre como tirar essas regras do prompt e testá-las em <ArticleRef slug="testing-ai-agent-rules">como testar as regras de negócio de um agente de IA</ArticleRef>.
 
 ### O ponto em que eu troco de ferramenta
 

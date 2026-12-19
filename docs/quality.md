@@ -32,11 +32,11 @@ No peso dos arquivos: PNG e JPG até 250 KB, WebP e AVIF até 200 KB, fonte até
 No conteúdo publicado (fora de `draft: true`):
 
 - nenhuma marca de texto de máquina: travessão, reticências em um caractere, aspas curvas, espaço invisível, emoji;
-- artigo com `**Em uma frase.**`, `<ForBeginners>`, pelo menos um `<PlainWords>`, `## O que eu faria diferente` e `## Para estudar mais`;
+- artigo com `**Em uma frase.**` e `## Para estudar mais`;
 - nenhum comentário `{/* confirmar: ... */}` pendente;
 - com dois ou mais artigos no ar, todo artigo tem no corpo pelo menos um link para outro artigo do site.
 
-Avisos (title acima de 70 caracteres, artigo abaixo de 1.000 palavras, HTML acima de 150 KB) aparecem no log, mas não barram.
+Avisos (title acima de 70 caracteres, artigo abaixo de 600 palavras, mais de uma caixa `PlainWords`, HTML acima de 150 KB) aparecem no log, mas não barram.
 
 ## Checklist do que o robô não vê
 
@@ -70,11 +70,25 @@ Fica no modelo de pull request (`.github/pull_request_template.md`) e é marcado
 | Bing Webmaster Tools, IndexNow | Depois de publicar, enviar a URL nova pela ferramenta de envio de URL | O site está na Vercel, que não tem o aviso automático do IndexNow; o envio manual cobre Bing, DuckDuckGo e Yandex |
 | LinkedIn, GitHub, Lattes, ORCID, Scholar | Pôr `samuelterra.dev` no campo de site de cada perfil | Liga os perfis ao site; o Google usa isso para reconhecer o autor |
 
+## Publicação agendada
+
+- Um artigo com `pubDate` no futuro entra no repositório já pronto, passa pelo gate e só aparece no site na build do dia dele. A esteira `.github/workflows/scheduled-publish.yml` reconstrói o site na Vercel todo dia às 07:00 (horário de Brasília), pelo deploy hook guardado no segredo `VERCEL_DEPLOY_HOOK`.
+- Ritmo combinado: quatro a cinco artigos por semana no site, de segunda a sexta, e cerca de três posts por semana no LinkedIn.
+- Para conferir como o site fica num dia futuro: `PUBLISH_DATE=2027-01-07 npm run build && PUBLISH_DATE=2027-01-07 node scripts/check-site.mjs`. Antes de abrir o pull request de um lote, rode isso para cada data do lote.
+
+## Laboratórios
+
+- Artigo prático tem laboratório: o código para a pessoa rodar na própria máquina, mudar e ver o efeito, numa pasta do repositório público [samuelterra-labs](https://github.com/samuelterra22/samuelterra-labs), com o mesmo nome do slug do artigo.
+- Cada pasta tem `README.md` (o que precisa, tempo, comando, resultado esperado e "Mude e observe"), `compose.yaml` com um serviço `lab` e um `test.sh`. A esteira do repositório sobe e testa todos em cada mudança e toda segunda-feira.
+- No artigo, o campo `lab` do frontmatter e o bloco `<Lab path="..." needs="..." time="...">`, logo antes de "Para estudar mais", com o comando, o que a pessoa deve ver e pelo menos uma sugestão do que mudar. O gate barra quem declara um sem o outro.
+- O laboratório entra no repositório antes de o artigo ir ao ar, e com a esteira verde.
+
 ## Links internos
 
 Cada artigo é uma porta para os outros. Quem chega pelo Google lendo um texto deve ter motivo para ler o próximo, e o Google entende melhor o assunto de um site cujas páginas se apontam entre si.
 
-- No corpo, todo artigo aponta para pelo menos um outro artigo do site, no ponto em que o assunto aparece, com o texto do link dizendo o que a pessoa vai encontrar ("como tratar idempotência no webhook"), nunca "clique aqui". O gate barra artigo sem nenhum link interno quando há dois ou mais no ar.
+- Link interno no corpo usa o componente `<ArticleRef slug="...">texto</ArticleRef>`: enquanto o destino não está no ar, o texto aparece sem link; no dia em que ele sai, a reconstrução diária completa o link. Assim um artigo pode citar outro que ainda está agendado.
+- No corpo, todo artigo aponta para pelo menos um outro artigo do site já no ar na data dele, no ponto em que o assunto aparece, com o texto do link dizendo o que a pessoa vai encontrar ("como tratar idempotência no webhook"), nunca "clique aqui". O gate barra artigo sem nenhum link interno quando há dois ou mais no ar.
 - Ao publicar um artigo novo, revise os artigos antigos do mesmo tema e acrescente o link para o novo onde ele ajuda. Isso vale tanto quanto escrever o artigo novo, e entra no mesmo pull request.
 - O fim de cada artigo já mostra "Leia também" (até três leituras do mesmo tema) e "Próximo na fila" sozinho; eles não substituem o link no corpo.
 - Cada artigo traz "Como citar este artigo", com a referência pronta em ABNT e APA, para quem quiser usar o texto num trabalho acadêmico ou documentação de projeto.
