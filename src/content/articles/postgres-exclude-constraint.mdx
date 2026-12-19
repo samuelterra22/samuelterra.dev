@@ -122,7 +122,7 @@ Esse teste precisa rodar num PostgreSQL de verdade, não no SQLite que muitos pr
 
 <Lab path="postgres-exclude-constraint" needs="Docker" time="5 min">
 
-O laboratório deste artigo dispara duas reservas para o mesmo horário ao mesmo tempo, numa tabela sem restrição e numa com `EXCLUDE`, e mostra quantos agendamentos sobram em cada uma.
+Duas reservas para o mesmo horário, disparadas juntas, numa tabela sem restrição e noutra com `EXCLUDE`.
 
 ```bash
 git clone https://github.com/samuelterra22/samuelterra-labs
@@ -130,7 +130,7 @@ cd samuelterra-labs/postgres-exclude-constraint
 docker compose run --rm lab
 ```
 
-A tabela sem restrição termina com 2 agendamentos no mesmo horário; a com `EXCLUDE` termina com 1, e a outra reserva recebe o erro `23P01`. Para testar suas ideias: troque `'[)'` por `'[]'` e veja o horário encostado ser recusado, ou rode com `ESPERA=0` para ver a corrida ficar rara, mas não impossível.
+A tabela sem restrição termina com 2 agendamentos no mesmo horário; a com `EXCLUDE` termina com 1, e a outra reserva recebe o erro `23P01`. Trocando `'[)'` por `'[]'`, o horário encostado passa a ser recusado. Com `ESPERA=0` a corrida fica rara, mas ainda acontece.
 
 </Lab>
 

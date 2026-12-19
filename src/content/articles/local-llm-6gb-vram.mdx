@@ -102,7 +102,7 @@ Também é útil para entender como os modelos funcionam por dentro. Ver o efeit
 
 <Lab path="local-llm-6gb-vram" needs="Docker, LM Studio e uma placa de vídeo" time="15 min">
 
-O laboratório deste artigo é um container que chama o modelo carregado no seu LM Studio, roda três tarefas curtas (classificar, extrair e resumir uma mensagem) e mede o tempo e os tokens por segundo da sua máquina.
+Um script que chama o modelo carregado no LM Studio e mede tempo e tokens por segundo em três tarefas curtas.
 
 ```bash
 git clone https://github.com/samuelterra22/samuelterra-labs
@@ -110,7 +110,7 @@ cd samuelterra-labs/local-llm-6gb-vram
 docker compose run --rm lab
 ```
 
-Antes de rodar, ligue o servidor do LM Studio com a opção de servir na rede local ativa. Para testar suas ideias: compare um modelo de 3 a 4 bilhões com um de 7 a 8 bilhões, reduza as camadas na GPU para ver a velocidade cair, ou troque as tarefas do script por mensagens reais do seu caso.
+O servidor do LM Studio precisa estar ligado com a opção de servir na rede local.
 
 </Lab>
 

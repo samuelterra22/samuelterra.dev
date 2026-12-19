@@ -124,7 +124,7 @@ Na prática, eu mando as mensagens pendentes como uma única mensagem do usuári
 
 <Lab path="whatsapp-webhook-idempotency" needs="Docker" time="5 min">
 
-O laboratório deste artigo simula uma pessoa mandando quatro mensagens seguidas, com o provedor reenviando uma delas, e roda o mesmo roteiro em quatro versões do atendimento, de nenhuma defesa até as duas.
+Quatro mensagens seguidas, uma delas reenviada pelo provedor, passando por quatro versões do atendimento.
 
 ```bash
 git clone https://github.com/samuelterra22/samuelterra-labs
@@ -132,7 +132,7 @@ cd samuelterra-labs/whatsapp-webhook-idempotency
 docker compose run --rm lab
 ```
 
-As versões mandam 5, 4, 4 e 1 resposta. A terceira é a que mais engana: cada resposta junta as quatro mensagens, mas o cliente recebe a mesma resposta quatro vezes. Para testar suas ideias: rode com `JANELA=1` e veja a janela curta demais voltar a picar as respostas, ou com `INTERVALO=10` para simular quem digita devagar.
+As versões mandam 5, 4, 4 e 1 resposta. Com `JANELA=1` as respostas voltam a sair picadas.
 
 </Lab>
 

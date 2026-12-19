@@ -115,7 +115,7 @@ A exceção fica escrita, com nome, no mesmo lugar da regra. Quem ler o teste da
 
 <Lab path="pest-arch-tests" needs="Docker" time="10 min">
 
-O laboratório deste artigo traz um projeto PHP pequeno, com as camadas de um sistema de agenda e sete regras de arquitetura, e quatro erros comuns prontos para você aplicar e ver qual regra pega cada um.
+Um projeto PHP pequeno com sete regras de arquitetura e quatro erros prontos para aplicar.
 
 ```bash
 git clone https://github.com/samuelterra22/samuelterra-labs
@@ -124,7 +124,7 @@ docker compose run --rm lab      # tudo passa
 docker compose run --rm lab 3    # controller gravando direto na infraestrutura
 ```
 
-Os erros vão de um `dd()` esquecido a um DTO que perdeu o `readonly`. Para testar suas ideias: escreva em `tests/ArchTest.php` uma regra para uma convenção do seu projeto, ou use `->ignoring()` para registrar uma exceção legítima.
+Os erros vão de um `dd()` esquecido a um DTO sem `readonly`. As regras ficam em `tests/ArchTest.php`.
 
 </Lab>
 

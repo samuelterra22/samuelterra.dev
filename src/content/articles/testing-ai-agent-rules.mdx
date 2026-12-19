@@ -124,7 +124,7 @@ Essa bateria é mais lenta, custa chamadas de API e o resultado é uma taxa, nã
 
 <Lab path="testing-ai-agent-rules" needs="Docker; um modelo local para a parte opcional" time="10 min">
 
-O laboratório deste artigo traz um agente de agenda dividido como descrevi aqui: o código sugere e confere os horários, um dublê faz o papel do modelo, e cinco testes em Pest conferem as regras sem chave de API.
+O agente de agenda deste artigo, com um dublê no lugar do modelo e cinco testes em Pest que rodam sem chave de API.
 
 ```bash
 git clone https://github.com/samuelterra22/samuelterra-labs
@@ -133,7 +133,7 @@ docker compose run --rm lab          # os testes de regra
 docker compose run --rm lab evals    # opcional: a bateria de avaliação com um modelo de verdade
 ```
 
-O teste mais importante é o do horário inventado: o dublê devolve 20:00, e o agente recusa e oferece as opções reais. Para testar suas ideias: apague a segunda conferência em `ConfirmarAgendamento` e veja esse teste falhar, ou acrescente à bateria de avaliação mensagens reais em que um agente seu errou.
+No teste do horário inventado, o dublê devolve 20:00 e o agente recusa. Sem a segunda conferência em `ConfirmarAgendamento`, esse teste falha.
 
 </Lab>
 
