@@ -44,6 +44,9 @@ const {
   headingLevel = 'h3',
 } = Astro.props;
 const H = headingLevel;
+// A capa automática chega como PNG; nos cards vai a versão WebP, com 480px para o celular.
+const coverWebp = coverSrc?.replace(/\.png$/, '.webp');
+const coverSrcset = coverSrc ? `${coverSrc.replace(/\.png$/, '-480.webp')} 480w, ${coverWebp} 960w` : undefined;
 const kicker = [topics[0] ? topicLabels[topics[0]] : kindLabels[kind], `${minutes} ${ui.minutes}`].join(' · ');
 ---
 
@@ -64,7 +67,9 @@ const kicker = [topics[0] ? topicLabels[topics[0]] : kindLabels[kind], `${minute
         />
       ) : coverSrc ? (
         <img
-          src={coverSrc}
+          src={coverWebp}
+          srcset={coverSrcset}
+          sizes="(min-width: 1024px) 380px, 100vw"
           alt=""
           width={960}
           height={540}
@@ -113,7 +118,7 @@ const kicker = [topics[0] ? topicLabels[topics[0]] : kindLabels[kind], `${minute
           {cover ? (
             <Image src={cover} alt="" width={384} height={216} class="block aspect-video w-full object-cover" />
           ) : (
-            <img src={coverSrc} alt="" width={960} height={540} loading="lazy" decoding="async" class="block aspect-video w-full object-cover" />
+            <img src={coverWebp} srcset={coverSrcset} sizes="(min-width: 640px) 192px, 96px" alt="" width={960} height={540} loading="lazy" decoding="async" class="block aspect-video w-full object-cover" />
           )}
         </div>
       )}
