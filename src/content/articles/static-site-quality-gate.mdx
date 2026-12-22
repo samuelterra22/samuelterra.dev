@@ -1,0 +1,89 @@
+---
+title: "Gate de qualidade para site estático: SEO, links e Lighthouse no GitHub Actions"
+description: "O gate que roda em todo pull request deste site: SEO, dados estruturados, links, peso de arquivo, texto e Lighthouse no celular, sem dependência nova."
+pubDate: 2027-01-04
+topic: [architecture, infra]
+level: intermediate
+tags: [astro, seo, lighthouse, github-actions, ci]
+draft: false
+---
+
+import PlainWords from '@components/PlainWords.astro';
+import ArticleRef from '@components/ArticleRef.astro';
+
+**Em uma frase.** Este site só publica o que passa por quatro etapas automáticas no pull request (tipos, build, uma checagem própria do HTML gerado e o Lighthouse no celular), e a checagem própria é um script de cerca de 200 linhas, sem dependência, que barra o que mais prejudica a indexação.
+
+## Por que um gate e não uma lista de conferência
+
+A primeira versão deste site tinha uma lista de qualidade no CLAUDE.md: um único `h1` por página, título e descrição únicos, contraste de 4,5:1, Lighthouse acima de 95. Uma lista assim depende de alguém lembrar dela em toda mudança, e num site em que boa parte do texto é escrita com ajuda de um agente de código, esse alguém nem sempre lembra.
+
+A ideia é a mesma dos <ArticleRef slug="pest-arch-tests">ArchTests no Pest</ArticleRef>: a regra que importa vira teste, e o teste roda no pull request. A diferença é o alvo. Aqui o que se confere não é o código-fonte, e sim o HTML que vai para o ar.
+
+## As quatro etapas
+
+O site é feito em Astro, gerado de forma estática: cada página vira um arquivo HTML na build. O workflow do GitHub Actions roda quatro etapas, nesta ordem:
+
+| Etapa | Comando | O que barra |
+| --- | --- | --- |
+| Tipos e schema | `npx astro check` | Erro de TypeScript e frontmatter fora do schema, como descrição acima de 155 caracteres |
+| Build | `npm run build` | Página, imagem de compartilhamento, capa ou índice de busca que não gere |
+| HTML gerado | `node scripts/check-site.mjs` | SEO, dados estruturados, links, imagens, peso e texto |
+| Lighthouse | `npx @lhci/cli autorun` | Nota abaixo do limite no celular |
+
+A ordem importa porque cada etapa depende da anterior. Não adianta medir o Lighthouse de um site que nem gerou.
+
+## A checagem do HTML gerado
+
+O script lê cada arquivo `.html` da pasta `dist/` e confere, com expressões regulares, o que um buscador espera encontrar. Não usa parser nem pacote: o HTML é gerado pelo próprio site, previsível o bastante para isso.
+
+Em cada página, ele exige `lang="pt-BR"`, exatamente um `h1`, título e descrição presentes e únicos no site inteiro, descrição entre 50 e 160 caracteres, link canônico e imagem de Open Graph. Também exige dados estruturados válidos, e confere o tipo certo em cada página: `Person` na home, `ProfilePage` em `/about` e `TechArticle` nos artigos, com autor, imagem e datas.
+
+<PlainWords term="dados estruturados">
+É um bloco de código, invisível para o leitor, que descreve a página para os buscadores: "isto é um artigo, escrito por esta pessoa, publicado nesta data". O Google usa essa informação para entender a página e para mostrar resultados mais ricos.
+</PlainWords>
+
+Um trecho mostra o estilo das checagens:
+
+```js title="scripts/check-site.mjs"
+const h1 = html.match(/<h1[\s>]/g)?.length ?? 0;
+if (h1 !== 1) err(where, `${h1} h1 (precisa de exatamente 1)`);
+
+const desc = meta(html, 'description');
+if (!desc) err(where, 'sem meta description');
+else if (descriptions.has(desc)) err(where, `description repetida de ${descriptions.get(desc)}`);
+```
+
+Além disso, toda imagem precisa de `alt` e de `width` e `height`, para não mexer o layout enquanto carrega; nenhum link interno pode apontar para página inexistente; toda página indexável precisa estar no sitemap; e o `robots.txt` precisa apontar para ele sem bloquear o site.
+
+Há limites de peso por tipo de arquivo, como 250 KB para PNG e 120 KB para fonte. E há regras de texto: nenhum artigo publicado pode ter travessão, aspas curvas ou emoji, marcas comuns de texto gerado por máquina, e todo artigo precisa ter as seções fixas do formato e pelo menos um link, no corpo, para outro artigo do site.
+
+## O Lighthouse no celular
+
+A última etapa roda o Lighthouse CI sobre a pasta gerada, com emulação de celular, em quatro páginas: a home, a lista de artigos, um artigo e a página Sobre. Os limites estão num arquivo de configuração:
+
+```json title="lighthouserc.json"
+"assertions": {
+  "categories:performance": ["error", { "minScore": 0.95 }],
+  "categories:accessibility": ["error", { "minScore": 0.95 }],
+  "categories:best-practices": ["error", { "minScore": 0.95 }],
+  "categories:seo": ["error", { "minScore": 1 }],
+  "largest-contentful-paint": ["error", { "maxNumericValue": 2500 }],
+  "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1 }]
+}
+```
+
+O Lighthouse já pegou um problema que eu não teria visto: a capa do primeiro card da home carregava com `loading="lazy"`, e ela era justamente o maior elemento da tela no celular. Trocar para carregamento imediato só nessa imagem resolveu.
+
+## O que fica fora do robô
+
+Algumas coisas nenhum script confere bem: se o texto soa como uma pessoa, se o título tem a palavra que alguém buscaria, se a página está boa de ler no celular nos dois temas. Para isso existe um modelo de pull request com um checklist curto, que quem sobe a mudança marca.
+
+O passo que fecha o ciclo é uma regra no GitHub que exige o check verde para fazer merge na branch principal. Sem ela, o gate é uma recomendação; com ela, passa a ser o único caminho para o ar.
+
+## Para estudar mais
+
+- [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci): a ferramenta usada na última etapa, com todas as opções de configuração.
+- [Guia de SEO do Google Search Central](https://developers.google.com/search/docs/fundamentals/seo-starter-guide): o que o Google recomenda, direto da fonte.
+- [Dados estruturados de artigo](https://developers.google.com/search/docs/appearance/structured-data/article): as propriedades de autor e imagem que o script exige.
+- [Web Vitals](https://web.dev/articles/vitals): a definição e os limites de cada métrica.
+- [Repositório deste site](https://github.com/samuelterra22/samuelterra.dev): o `scripts/check-site.mjs`, o workflow e o `docs/quality.md` completos.

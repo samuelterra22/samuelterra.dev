@@ -1,0 +1,114 @@
+---
+title: "LLM local com 6 GB de VRAM: o que cabe, quantização GGUF e LM Studio no Docker"
+description: "Como rodar um modelo de linguagem num notebook com 6 GB de VRAM: o tamanho que cabe, a quantização GGUF e o LM Studio chamado de dentro do Docker."
+pubDate: 2027-01-10
+topic: [applied-ai, hardware]
+level: beginner
+tags: [llm-local, lm-studio, gguf, docker, gpu]
+lab: local-llm-6gb-vram
+draft: false
+---
+
+import ForBeginners from '@components/ForBeginners.astro';
+import PlainWords from '@components/PlainWords.astro';
+import ArticleRef from '@components/ArticleRef.astro';
+import Lab from '@components/Lab.astro';
+
+**Em uma frase.** Com 6 GB de VRAM cabe com folga um modelo de 3 a 4 bilhões de parâmetros e, no limite, um de 7 a 8 bilhões quantizado em 4 bits, e o LM Studio expõe esse modelo numa API compatível com a da OpenAI que qualquer sistema, inclusive um container Docker, consegue chamar.
+
+<ForBeginners>
+Modelos de linguagem, como os que estão por trás do ChatGPT e do Claude, também existem em versões abertas que rodam no seu próprio computador.
+Rodar localmente não custa por uso e não manda nenhum dado para fora, o que ajuda em testes e em informação sensível.
+O limite é a memória da placa de vídeo, a VRAM: o modelo precisa caber nela para responder numa velocidade boa.
+Este artigo mostra o que cabe numa placa com 6 GB e como ligar o modelo a outros sistemas.
+</ForBeginners>
+
+## A máquina e a pergunta
+
+A minha máquina de trabalho é um notebook com uma RTX 3060 Laptop de 6 GB de VRAM e 32 GB de memória RAM. É uma configuração comum em notebook de desenvolvimento e de jogos, e a pergunta que ela levanta é a mesma de muita gente: dá para usar um modelo de linguagem local de verdade, ou é só demonstração?
+
+Dá, com escolhas certas. O primeiro passo é entender por que a VRAM manda em tudo.
+
+## Quanto ocupa um modelo
+
+O tamanho de um modelo se mede em parâmetros, os números que ele aprendeu no treinamento. Um modelo de 8 bilhões de parâmetros guardado em 16 bits por parâmetro ocupa cerca de 16 GB, só os pesos. Não cabe em 6 GB, nem perto.
+
+É aqui que entra a quantização: guardar cada parâmetro com menos bits, aceitando uma pequena perda de qualidade. Em 4 bits, o mesmo modelo de 8 bilhões cai para algo em torno de 4,5 a 5 GB.
+
+<PlainWords term="quantização">
+É reduzir a precisão dos números do modelo para ele ocupar menos memória, como salvar uma foto com menos cores. Em 4 bits a perda costuma ser pequena; abaixo disso, ela começa a aparecer nas respostas.
+</PlainWords>
+
+O formato mais usado para rodar modelos quantizados em máquina pessoal é o GGUF, do projeto llama.cpp. No nome dos arquivos aparecem siglas como `Q4_K_M`, `Q5_K_M` e `Q8_0`: o número é a quantidade aproximada de bits por parâmetro, e `Q4_K_M` costuma ser o equilíbrio recomendado entre tamanho e qualidade.
+
+## O que cabe em 6 GB
+
+Além dos pesos, a VRAM precisa guardar o contexto da conversa, que cresce com o tamanho do texto que o modelo considera de uma vez. Por isso a conta tem folga. Os valores abaixo são aproximados e variam com o modelo e com o contexto configurado.
+
+| Tamanho do modelo | Quantização | Pesos (aprox.) | Em 6 GB de VRAM |
+| --- | --- | --- | --- |
+| 3 a 4 bilhões | Q4_K_M a Q8_0 | 2 a 4 GB | Cabe com folga, contexto longo |
+| 7 a 8 bilhões | Q4_K_M | 4,5 a 5 GB | Cabe no limite, contexto curto |
+| 12 a 14 bilhões | Q4_K_M | 7 a 9 GB | Não cabe; parte vai para a RAM e fica lento |
+
+Quando o modelo não cabe inteiro, os programas de inferência dividem as camadas entre a placa e o processador. Funciona, mas a velocidade cai bastante, porque o processador vira o gargalo. Para uso interativo, a regra prática é manter o modelo inteiro na VRAM.
+
+## Instruct ou base
+
+Ao procurar um modelo, você vai ver variações com o mesmo nome: uma com `Instruct` ou `Chat` e outra sem. A versão base só aprendeu a continuar texto; a versão instruct foi treinada depois para seguir instruções e conversar.
+
+Para quase todo uso prático, a versão certa é a instruct. A base serve para quem vai treinar o modelo de novo para uma tarefa específica.
+
+## LM Studio como servidor
+
+O LM Studio é um aplicativo para baixar, testar e servir modelos GGUF, com interface gráfica e um servidor embutido. Esse servidor responde no mesmo formato da API da OpenAI, na porta 1234 por padrão, então qualquer biblioteca que fala com a OpenAI fala com ele trocando só o endereço.
+
+```bash
+curl http://localhost:1234/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{"model": "qwen2.5-7b-instruct", "messages": [{"role": "user", "content": "Resuma em uma frase o que é quantização."}]}'
+```
+
+## Chamando o LM Studio de dentro do Docker
+
+O tropeço mais comum aparece quando o sistema que vai usar o modelo roda num container, como uma aplicação Laravel no Sail. Dentro do container, `localhost` é o próprio container, não o seu computador, e a chamada falha.
+
+A solução tem dois lados. No LM Studio, ative a opção de servir na rede local, para ele aceitar conexões que não venham do próprio computador. No container, use o nome especial que aponta para a máquina hospedeira:
+
+```yaml title="docker-compose.yml"
+services:
+  laravel.test:
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    environment:
+      LLM_BASE_URL: 'http://host.docker.internal:1234/v1'
+```
+
+No Docker Desktop, no Windows e no macOS, `host.docker.internal` já existe; a linha `extra_hosts` garante o mesmo comportamento no Linux. Com isso, a aplicação chama o modelo local com o mesmo código que usaria para uma API na nuvem.
+
+## Onde o modelo local se encaixa
+
+Um modelo de 7 bilhões quantizado não substitui os modelos grandes de API em raciocínio longo ou em código complexo. Ele vai bem em tarefas curtas e repetitivas: classificar uma mensagem, extrair campos de um texto, resumir, rascunhar algo que uma pessoa vai revisar.
+
+Também é útil para entender como os modelos funcionam por dentro. Ver o efeito do tamanho do contexto na memória, ou da quantização na qualidade, ensina mais do que ler sobre isso, e ajuda a entender limites que as ferramentas maiores também têm, como os de contexto que comentei no artigo sobre <ArticleRef slug="claude-code-without-rag">como o Claude Code encontra o que ler</ArticleRef>.
+
+<Lab path="local-llm-6gb-vram" needs="Docker, LM Studio e uma placa de vídeo" time="15 min">
+
+Um script que chama o modelo carregado no LM Studio e mede tempo e tokens por segundo em três tarefas curtas.
+
+```bash
+git clone https://github.com/samuelterra22/samuelterra-labs
+cd samuelterra-labs/local-llm-6gb-vram
+docker compose run --rm lab
+```
+
+O servidor do LM Studio precisa estar ligado com a opção de servir na rede local.
+
+</Lab>
+
+## Para estudar mais
+
+- [LM Studio, documentação](https://lmstudio.ai/docs): o servidor local, a API compatível com a OpenAI e a opção de servir na rede.
+- [llama.cpp](https://github.com/ggml-org/llama.cpp): o projeto por trás do formato GGUF e dos tipos de quantização.
+- [Hugging Face, página do formato GGUF](https://huggingface.co/docs/hub/gguf): como encontrar e entender os arquivos quantizados.
+- [Docker, rede do host](https://docs.docker.com/desktop/features/networking/): o `host.docker.internal` e como um container alcança serviços da máquina.

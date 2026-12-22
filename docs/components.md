@@ -45,6 +45,7 @@ A caixa de abertura "Para quem está começando": três a cinco linhas em lingua
 
 Você fornece: o texto, em um ou dois parágrafos curtos. O rótulo é fixo.
 
+- Só em artigo de nível `beginner`; nos outros níveis o leitor já tem a base e a caixa vira ruído.
 - Uma por artigo, logo depois da `MetaBar` e antes do primeiro h2. Nunca no meio do corpo; para isso existe `PlainWords`.
 - Diga o que é, por que importa e onde aparece na vida real. Nenhum termo técnico sem explicação; se precisar de um, ele vira uma `PlainWords` mais adiante.
 - Quem já sabe passa reto: a caixa não esconde nada que o corpo não diga de novo.
@@ -58,6 +59,7 @@ A caixa recolhida "Em palavras simples": um termo pesado explicado em duas frase
 
 Você fornece: o termo (`term="estado compartilhado"`) e o texto de uma ou duas frases. O rótulo "Em palavras simples:" é fixo; o termo aparece em `body-strong`.
 
+- No máximo uma por artigo, para o termo sem o qual o resto não faz sentido. O gate avisa acima disso.
 - Coloque a caixa logo depois do parágrafo em que o termo aparece pela primeira vez, nunca antes.
 - Um termo por caixa, duas frases no máximo. Se precisa de mais, o termo merece um artigo de nível iniciante.
 - Nasce recolhida. No preview a segunda está aberta só para mostrar o estado.

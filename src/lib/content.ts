@@ -1,11 +1,16 @@
-// Consultas de conteudo com a trava de rascunho em um lugar so.
+// Consultas de conteudo com a trava de rascunho e de agendamento em um lugar so.
 // Rascunho (draft: true) nunca aparece, nem em dev, a menos que SHOW_DRAFTS=true.
+// Agendamento: leitura com pubDate no futuro so entra na build do dia dela. A esteira
+// .github/workflows/scheduled-publish.yml reconstroi o site todo dia de manha.
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { ImageMetadata } from 'astro';
 import { readingMinutes, type Kind } from './labels';
 
 const showDrafts = process.env.SHOW_DRAFTS === 'true';
-const isPublished = (e: { data: { draft?: boolean } }) => showDrafts || !e.data.draft;
+// PUBLISH_DATE=2027-01-07 simula a build de outro dia (usado para conferir o agendamento).
+const now = process.env.PUBLISH_DATE ? new Date(`${process.env.PUBLISH_DATE}T23:59:59Z`) : new Date();
+const isPublished = (e: { data: { draft?: boolean; pubDate?: Date } }) =>
+  showDrafts || (!e.data.draft && (!e.data.pubDate || e.data.pubDate.getTime() <= now.getTime()));
 
 const byNewest = (
   a: { data: { pubDate: Date } },

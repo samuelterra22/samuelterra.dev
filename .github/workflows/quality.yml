@@ -12,6 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Commits no nome do autor, sem assinatura de IA
+        if: github.event_name == 'pull_request'
+        run: sh scripts/check-commits.sh origin/${{ github.base_ref }}
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc

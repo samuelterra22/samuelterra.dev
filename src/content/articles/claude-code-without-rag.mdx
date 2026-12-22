@@ -1,0 +1,65 @@
+---
+title: "Claude Code não usa RAG: como um agente de código encontra o que precisa ler"
+description: "O Claude Code não indexa o projeto num banco vetorial: procura com as ferramentas de um dev. O que isso ensina sobre contexto e organização de código."
+pubDate: 2027-01-02
+topic: [applied-ai]
+level: beginner
+tags: [claude-code, rag, contexto, agentes-de-codigo]
+draft: false
+---
+
+import ForBeginners from '@components/ForBeginners.astro';
+import PlainWords from '@components/PlainWords.astro';
+import ArticleRef from '@components/ArticleRef.astro';
+
+**Em uma frase.** O Claude Code não guarda o seu projeto num banco vetorial: ele procura o que precisa a cada tarefa, com busca por texto, listagem de pastas e leitura de arquivos, do jeito que uma pessoa faria, e isso muda o que ajuda e o que atrapalha um agente a trabalhar bem.
+
+<ForBeginners>
+Quando se fala em IA que conhece os seus documentos, a técnica mais citada é o RAG: o sistema quebra os textos em pedaços, guarda esses pedaços num banco especial e, a cada pergunta, busca os mais parecidos para entregar ao modelo.
+Muita gente imagina que as ferramentas de IA para programação fazem isso com o código.
+O Claude Code faz diferente: em vez de um índice pronto, ele procura no projeto na hora, como um programador procuraria.
+Entender essa diferença ajuda a organizar o projeto para a ferramenta trabalhar melhor.
+</ForBeginners>
+
+## O que é RAG, e onde ele funciona
+
+RAG quer dizer Retrieval-Augmented Generation, geração aumentada por recuperação. O texto é dividido em trechos, cada trecho vira um vetor de números que representa o seu significado, e esses vetores vão para um banco. Na hora da pergunta, o sistema transforma a pergunta em vetor e busca os trechos mais próximos.
+
+<PlainWords term="embedding">
+É a transformação de um texto numa lista de números que representa o seu significado. Textos de assunto parecido viram listas de números parecidas, o que permite buscar por sentido e não só por palavra.
+</PlainWords>
+
+Para documentação, base de conhecimento e atendimento, RAG funciona bem. A pergunta "qual o prazo de cancelamento?" acha o parágrafo certo mesmo que ele use a palavra "desistência". É a técnica por trás de muitos agentes de atendimento, inclusive os de WhatsApp.
+
+## O que o Claude Code faz no lugar
+
+O Claude Code trabalha com ferramentas, não com um índice. Ele lista pastas, busca padrões de texto no projeto (o equivalente a um `grep`), abre os arquivos que parecem relevantes e lê o que precisa. Se a primeira busca não resolve, ele refina e busca de novo.
+
+A equipe da Anthropic contou publicamente que testou o caminho do índice vetorial nas primeiras versões e ficou com a busca feita pelo próprio agente, chamada de busca agêntica, porque ela se saiu melhor no código. Faz sentido pelo tipo de pergunta: "onde essa função é chamada?" tem uma resposta exata, e uma busca por texto acha todas as ocorrências, enquanto uma busca por semelhança devolve trechos parecidos.
+
+Há ainda duas vantagens práticas. Não existe índice para ficar desatualizado: o agente sempre lê o arquivo como está agora, inclusive o que ele mesmo acabou de alterar. E nada do código precisa sair da máquina para ser indexado num serviço à parte.
+
+O preço é tempo e contexto. Cada busca e cada arquivo lido ocupam espaço na janela de contexto do modelo, e um projeto mal organizado faz o agente abrir muitos arquivos até achar o certo.
+
+## O que isso muda no seu projeto
+
+Se o agente procura como uma pessoa, o que ajuda uma pessoa a se achar no projeto também ajuda o agente. Três coisas fazem diferença.
+
+**Nomes que dá para buscar.** Uma classe chamada `CancelamentoDeConsulta` é encontrada por quem procura "cancelamento". Uma chamada `Handler2` não é encontrada por ninguém. Nome descritivo é a forma mais barata de melhorar a busca do agente.
+
+**Estrutura previsível.** Se toda ação fica em `app/Actions` e todo DTO em `app/Data`, o agente aprende a convenção com poucos arquivos e passa a ir direto ao lugar certo. Convenção que vale de verdade, travada em teste, é ainda melhor.
+
+**Um mapa na entrada.** O arquivo CLAUDE.md é lido no começo de cada sessão. É o lugar de dizer onde fica cada coisa, quais comandos rodam os testes e quais documentos ler para cada tipo de tarefa. Escrevi sobre o que vai nele no artigo sobre <ArticleRef slug="spec-driven-development-claude-md">Spec-Driven Development com CLAUDE.md</ArticleRef>.
+
+## Quando RAG ainda faz falta
+
+A busca por texto tem um limite claro: ela acha o que tem as palavras certas. Se o conhecimento está em documentos longos, escritos com outro vocabulário, como atas de reunião ou especificações antigas, o agente pode não saber o que procurar.
+
+Nesses casos, faz sentido dar ao agente uma ferramenta de busca semântica sobre esses documentos, por exemplo por um servidor MCP. O código continua sendo lido com busca direta; o conhecimento solto ganha um índice. Cada fonte com a técnica que combina com ela.
+
+## Para estudar mais
+
+- [Claude Code: visão geral](https://docs.anthropic.com/en/docs/claude-code/overview): as ferramentas que o agente usa para ler e alterar o projeto.
+- [Claude Code: boas práticas](https://www.anthropic.com/engineering/claude-code-best-practices): o texto da Anthropic sobre CLAUDE.md e sobre como orientar a exploração do código.
+- [Retrieval-Augmented Generation, o artigo original](https://arxiv.org/abs/2005.11401), de Lewis e colegas (2020): de onde vem a técnica e o problema que ela resolve.
+- [Model Context Protocol](https://modelcontextprotocol.io/): a especificação do padrão usado para ligar fontes de dados a agentes.

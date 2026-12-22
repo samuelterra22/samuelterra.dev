@@ -1,0 +1,128 @@
+---
+title: "Webhook do WhatsApp sem resposta duplicada: idempotência e fila com atraso"
+description: "Como impedir que o agente de IA responda duas vezes no WhatsApp: idempotência pelo ID da mensagem e agrupamento com fila e atraso no Laravel."
+pubDate: 2026-12-21
+topic: [applied-ai, laravel-filament]
+level: intermediate
+tags: [whatsapp, webhook, idempotencia, laravel, filas]
+lab: whatsapp-webhook-idempotency
+draft: false
+---
+
+import PlainWords from '@components/PlainWords.astro';
+import ArticleRef from '@components/ArticleRef.astro';
+import Lab from '@components/Lab.astro';
+
+**Em uma frase.** Resposta duplicada no WhatsApp tem duas causas diferentes, o reenvio do provedor e as mensagens picadas da pessoa, e cada uma pede a sua defesa: idempotência na entrada e uma fila com atraso antes do agente.
+
+## Dois problemas com o mesmo sintoma
+
+No artigo <ArticleRef slug="n8n-or-code">sobre onde cada parte de um agente fica em produção</ArticleRef>, eu listei cinco problemas que encontrei em fluxos de agente de IA vendidos como prontos. Os dois primeiros aparecem para o cliente da mesma forma, como resposta repetida, mas têm origens diferentes.
+
+O primeiro é o reenvio. Quem entrega a mensagem para o seu sistema é um webhook, e todo provedor de webhook trabalha com a regra "se não recebi confirmação a tempo, mando de novo". Um deploy no meio da tarde, um banco lento por dois segundos ou um timeout de rede bastam para o mesmo evento chegar duas vezes.
+
+O segundo é o jeito de escrever. No WhatsApp ninguém manda um parágrafo: a pessoa escreve "oi", depois "queria marcar", depois "pra semana que vem", depois "de manhã". São quatro eventos legítimos, cada um com o seu ID, e um agente que responde a cada um deles gera quatro respostas, todas incompletas.
+
+Tratar os dois com a mesma ferramenta não funciona. O reenvio precisa ser descartado; as mensagens picadas precisam ser juntadas.
+
+## Primeira defesa: idempotência na entrada
+
+Toda mensagem do WhatsApp chega com um identificador único, o `wamid` na API oficial da Meta. A regra é simples: antes de fazer qualquer coisa, registre esse ID; se ele já estava registrado, responda 200 ao provedor e pare.
+
+<PlainWords term="idempotência">
+É a garantia de que repetir a mesma operação dá o mesmo resultado que fazê-la uma vez. Aqui, receber a mesma mensagem duas vezes tem o mesmo efeito que recebê-la uma.
+</PlainWords>
+
+No Laravel, o caminho mais curto é o `Cache::add`, que só grava se a chave ainda não existe e devolve `false` quando ela já estava lá. Com Redis por trás, essa checagem é atômica: duas requisições simultâneas com o mesmo ID não passam as duas.
+
+```php title="app/Http/Controllers/WhatsAppWebhookController.php"
+public function __invoke(Request $request): Response
+{
+    $message = IncomingMessage::fromPayload($request->all());
+
+    if (! Cache::add("wamid:{$message->id}", true, now()->addDay())) {
+        return response()->noContent(); // reenvio do provedor, já tratado
+    }
+
+    $this->buffer->push($message);
+
+    return response()->noContent();
+}
+```
+
+Dois detalhes fazem diferença. O primeiro é responder rápido: o controller só registra e enfileira, sem chamar modelo de linguagem nem banco pesado, porque é a demora na resposta que provoca o reenvio. O segundo é o prazo da chave: um dia cobre com folga a janela de reenvio dos provedores, e a chave some sozinha depois disso.
+
+Se a mensagem também vira registro no banco, vale ter uma restrição `unique` na coluna do ID externo. O cache barra a repetição na porta; o banco garante que nada passou por uma falha do cache.
+
+## Segunda defesa: juntar antes de responder
+
+Para as mensagens picadas, a ideia é esperar um pouco antes de chamar o agente e, quando chamar, mandar tudo o que chegou junto. O jeito ingênuo, comum nos fluxos visuais, é um nó de "esperar 8 segundos" depois de cada mensagem. O problema é que cada mensagem dispara a sua própria espera, e as quatro esperas acordam quase juntas.
+
+Sem uma checagem extra, duas ou três execuções leem o mesmo buffer e respondem. É uma condição de corrida, e ela aparece justamente quando a pessoa digita rápido, que é o caso normal.
+
+A correção é marcar qual é a última mensagem da conversa e deixar que só a execução dela responda. Cada mensagem agenda um job com atraso; quando o job acorda, ele confere se ainda é o da última mensagem.
+
+```php title="app/Support/ConversationBuffer.php"
+public function push(IncomingMessage $message): void
+{
+    $key = "conversa:{$message->phone}";
+
+    Redis::rpush("{$key}:pendentes", $message->toJson());
+    Redis::set("{$key}:ultima", $message->id, 'EX', 300);
+
+    ResponderConversa::dispatch($message->phone, $message->id)
+        ->delay(now()->addSeconds(8));
+}
+```
+
+```php title="app/Jobs/ResponderConversa.php"
+public function handle(ConversationBuffer $buffer, Agente $agente): void
+{
+    if ($buffer->ultima($this->phone) !== $this->messageId) {
+        return; // chegou mensagem mais nova; a execução dela responde
+    }
+
+    $pendentes = $buffer->drain($this->phone);
+
+    $agente->responder($this->phone, $pendentes);
+}
+```
+
+O `drain` precisa ler e apagar a lista numa operação só, com `LRANGE` e `DEL` dentro de uma transação `MULTI`, ou com um script Lua. Se ler e apagar forem dois passos separados, uma mensagem que chega entre eles se perde.
+
+Com isso, cada mensagem nova empurra a janela de 8 segundos para frente. A pessoa pode mandar seis mensagens em vinte segundos e recebe uma resposta, que considera as seis.
+
+## Quanto esperar
+
+Oito segundos é o número que uso hoje, e ele é um meio-termo. Com 3 segundos, quem digita devagar recebe resposta pela metade. Com 20 segundos, quem manda uma pergunta só fica esperando à toa e acha que o atendimento travou.
+
+O valor certo depende do público, e por isso ele fica em configuração, não fixo no código. Um atendimento de agendamento, em que as pessoas escrevem frases curtas e seguidas, aceita uma janela maior do que um suporte técnico, em que a pessoa costuma colar um texto inteiro de uma vez.
+
+Um recurso que ajuda a percepção é mostrar "digitando" assim que a primeira mensagem chega. A pessoa vê que foi ouvida, e os segundos de espera deixam de parecer demora.
+
+## O que muda para o agente
+
+Juntar as mensagens também melhora a resposta, não só a quantidade de respostas. O modelo de linguagem recebe "oi / queria marcar / pra semana que vem / de manhã" como um pedido só, e pode responder com horários de manhã na semana seguinte, em vez de responder "oi" com um cumprimento e depois se perder.
+
+Na prática, eu mando as mensagens pendentes como uma única mensagem do usuário, com quebras de linha entre elas. Separar em várias mensagens do usuário confunde alguns modelos, que tentam responder a cada uma.
+
+<Lab path="whatsapp-webhook-idempotency" needs="Docker" time="5 min">
+
+Quatro mensagens seguidas, uma delas reenviada pelo provedor, passando por quatro versões do atendimento.
+
+```bash
+git clone https://github.com/samuelterra22/samuelterra-labs
+cd samuelterra-labs/whatsapp-webhook-idempotency
+docker compose run --rm lab
+```
+
+As versões mandam 5, 4, 4 e 1 resposta. Com `JANELA=1` as respostas voltam a sair picadas.
+
+</Lab>
+
+## Para estudar mais
+
+- [Webhooks da WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api/webhooks): o formato dos eventos e as regras de entrega e reenvio do lado da Meta.
+- [Implementing Stripe-like Idempotency Keys in Postgres](https://brandur.org/idempotency-keys), de Brandur Leach: o texto mais completo que conheço sobre idempotência em APIs, com o banco como garantia.
+- [Filas no Laravel](https://laravel.com/docs/queues): `dispatch`, `delay` e as configurações de tentativa, base da janela de agrupamento.
+- [Comandos de lista do Redis](https://redis.io/docs/latest/develop/data-types/lists/): `RPUSH`, `LRANGE` e como combinar leitura e remoção sem perder mensagem.

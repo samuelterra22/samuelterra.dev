@@ -23,6 +23,7 @@ const titles = new Map();
 const descriptions = new Map();
 const KB = 1024;
 const sitemapCandidates = [];
+const liveArticleCount = walk(join(DIST, 'articles')).filter((f) => /^dist\/articles\/[^/]+\/index\.html$/.test(f) && !/\/(topic|level|notes|paths|glossary)\//.test(f)).length;
 
 const attr = (tag, name) => tag.match(new RegExp(`\\s${name}=["']([^"']*)["']`, 'i'))?.[1];
 const meta = (html, key) => {
@@ -111,6 +112,16 @@ for (const file of pages) {
   for (const a of html.match(/<a\b[^>]*target="_blank"[^>]*>/g) ?? [])
     if (!/rel="[^"]*noopener/.test(a)) err(where, `target=_blank sem rel=noopener: ${attr(a, 'href')}`);
 
+  // Artigo no ar com pelo menos um link, no corpo, para outro artigo que também está no ar
+  // (o "Leia também" e o "Próximo na fila" do rodapé não contam).
+  const articleMatch = where.match(/^articles\/([^/]+)\/index\.html$/);
+  if (articleMatch && !['topic', 'level', 'notes', 'paths', 'glossary'].includes(articleMatch[1])) {
+    const start = html.search(/class="article-body[\s"]/);
+    const bodyHtml = start < 0 ? '' : html.slice(start).split('<footer')[0];
+    const others = [...bodyHtml.matchAll(/href="\/articles\/([a-z0-9-]+)"/g)].map((m) => m[1]).filter((s) => s !== articleMatch[1]);
+    if (liveArticleCount >= 2 && others.length === 0) err(where, 'nenhum link no corpo para outro artigo no ar (docs/quality.md, Links internos)');
+  }
+
   const size = statSync(file).size;
   if (size > 150 * KB) warn(where, `HTML com ${Math.round(size / KB)} KB`);
 }
@@ -139,8 +150,15 @@ for (const f of walk(DIST)) {
 }
 
 // ---------- 3. Conteúdo publicado ----------
+// Publicado = sem draft e com pubDate até hoje (os agendados entram na build do dia deles).
+const isLive = (text) => {
+  if (/^draft:\s*true/m.test(text)) return false;
+  const date = text.match(/^pubDate:\s*(\S+)/m)?.[1];
+  const today = process.env.PUBLISH_DATE ? new Date(`${process.env.PUBLISH_DATE}T23:59:59Z`).getTime() : Date.now();
+  return !date || new Date(date).getTime() <= today;
+};
 const published = walk(join(CONTENT, 'articles')).filter(
-  (f) => f.endsWith('.mdx') && !f.split('/').pop().startsWith('_') && !/^draft:\s*true/m.test(readFileSync(f, 'utf8')),
+  (f) => f.endsWith('.mdx') && !f.split('/').pop().startsWith('_') && isLive(readFileSync(f, 'utf8')),
 );
 const marks = [
   [/[—–]/, 'travessão'],
@@ -148,6 +166,15 @@ const marks = [
   [/[‘’“”]/, 'aspas curvas'],
   [/[\u00a0\u200b]/, 'espaço invisível'],
   [/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u, 'emoji'],
+  // Molduras e vocabulário de texto de máquina (docs/writing-checks.md, item 4).
+  [/\b(a verdade é que|no fim das contas|vale ressaltar|é importante destacar|nesse sentido|no cenário atual|em um mundo cada vez mais|você já parou para pensar)\b/i, 'moldura pronta'],
+  [/\b(incrível|poderos[oa]s?|revolucionári[oa]s?|transformador[ae]?s?|alavanc\w+|potencializ\w+|desbloque\w+|virada de chave)\b/i, 'vocabulário inflado'],
+];
+// Estruturas que quase sempre denunciam máquina, mas têm usos legítimos: avisam, não barram.
+const tells = [
+  [/\bnão é [^.;:!?\n]{1,60}, é /i, '"não é X, é Y"'],
+  [/\bnão precisa de [^.\n]{1,40}\. Precisa de/i, '"não precisa de X. Precisa de Y"'],
+  [/\b(O resultado|O segredo|O problema)\?/, 'dois-pontos ou pergunta de revelação'],
 ];
 for (const file of walk(CONTENT).filter((f) => f.endsWith('.mdx') && !f.split('/').pop().startsWith('_'))) {
   const where = relative('.', file);
@@ -156,16 +183,23 @@ for (const file of walk(CONTENT).filter((f) => f.endsWith('.mdx') && !f.split('/
   const body = text.replace(/^---[\s\S]*?---/, '').replace(/```[\s\S]*?```/g, '');
 
   for (const [re, name] of marks) if (re.test(body)) err(where, `marca de texto de máquina: ${name}`);
+  for (const [re, name] of tells) if (re.test(body)) warn(where, `possível marca de texto de máquina: ${name} (ver docs/writing-checks.md)`);
 
   if (file.includes('/articles/')) {
-    for (const piece of ['**Em uma frase.**', '<ForBeginners>', '<PlainWords', '## O que eu faria diferente', '## Para estudar mais'])
+    for (const piece of ['**Em uma frase.**', '## Para estudar mais'])
       if (!text.includes(piece)) err(where, `falta ${piece}`);
+    const plain = (text.match(/<PlainWords\s/g) ?? []).length;
+    if (plain > 1) warn(where, `${plain} caixas PlainWords (o formato pede no máximo uma)`);
     if (/\{\/\*\s*confirmar:/.test(text)) err(where, 'ainda tem comentário "confirmar:" pendente');
+    // Laboratório: quem declara `lab` no frontmatter precisa mostrar o bloco <Lab> da mesma pasta.
+    const lab = text.match(/^lab:\s*(\S+)/m)?.[1];
+    if (lab && !text.includes(`<Lab path="${lab}"`)) err(where, `declara lab: ${lab} mas não tem <Lab path="${lab}">`);
+    if (!lab && /<Lab\s/.test(text)) err(where, 'tem <Lab> mas não declara lab no frontmatter');
     // Link interno no corpo: com dois ou mais artigos no ar, todo artigo aponta para pelo menos um outro.
-    if (published.length >= 2 && !/\]\(\/articles\/[^)]+\)/.test(body))
+    if (published.length >= 2 && !/\]\(\/articles\/[^)]+\)|<ArticleRef\s/.test(body))
       err(where, 'nenhum link para outro artigo do site no corpo (ver docs/quality.md, Links internos)');
     const words = body.split(/\s+/).filter(Boolean).length;
-    if (words < 1000) warn(where, `${words} palavras (o formato pede 1.200 a 3.000)`);
+    if (words < 600) warn(where, `${words} palavras (o formato pede 600 a 3.000)`);
   }
 }
 

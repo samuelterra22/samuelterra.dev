@@ -1,0 +1,129 @@
+---
+title: "Como testar as regras de negócio de um agente de IA com Pest"
+description: "Regra de negócio de agente de IA não deve morar só no prompt: como tirar as regras críticas para o código, testar com Pest e avaliar o que sobra no modelo."
+pubDate: 2027-01-06
+topic: [applied-ai, architecture]
+level: advanced
+tags: [agentes-de-ia, testes, pest, laravel, llm]
+lab: testing-ai-agent-rules
+draft: false
+---
+
+import PlainWords from '@components/PlainWords.astro';
+import ArticleRef from '@components/ArticleRef.astro';
+import Lab from '@components/Lab.astro';
+
+**Em uma frase.** A regra que não pode quebrar sai do prompt e vira código com teste determinístico; o modelo fica só com a escolha entre opções que o código já validou; e o que continua dependendo do modelo ganha uma bateria de avaliação separada, que roda antes de cada mudança de prompt.
+
+## O problema da regra no prompt
+
+No artigo <ArticleRef slug="n8n-or-code">sobre n8n ou código</ArticleRef>, o quinto problema que encontrei nos fluxos de agente era este: regras como "não informar preço que não está na tabela", "não marcar fora do expediente" e "acionar a equipe se a pessoa relatar uma emergência" moravam dentro do prompt, e nada conferia se continuavam valendo depois da próxima alteração.
+
+Um prompt é texto em linguagem natural interpretado por um modelo probabilístico. Mudar uma frase para corrigir um comportamento pode alterar outro, longe dali, e o único jeito de descobrir é conversar com o agente até o erro aparecer, o que em produção quer dizer um cliente encontrando primeiro.
+
+A saída é dividir as regras em dois grupos e tratar cada um de um jeito.
+
+## Primeiro grupo: a regra sai do prompt
+
+Toda regra que tem uma resposta certa e verificável vai para o código. Horário de atendimento, tabela de preços, prazo de cancelamento e quem pode ser agendado com quem são dados e cálculos, não interpretação.
+
+O exemplo mais claro é o agendamento. Em vez de mandar a agenda inteira para o modelo e pedir que ele "não marque fora do expediente", o código calcula os horários livres e entrega ao modelo duas ou três opções reais. O modelo escolhe e conversa; ele nunca tem a chance de inventar um horário.
+
+```php title="app/Agent/Tools/SugerirHorarios.php"
+public function __invoke(string $profissionalId, CarbonImmutable $aPartirDe): array
+{
+    return $this->agenda
+        ->horariosLivres($profissionalId, $aPartirDe, limite: 3)
+        ->map(fn (Horario $h) => $h->toArray())
+        ->all();
+}
+```
+
+E a ferramenta que efetiva a reserva confere de novo, porque o modelo pode, por engano, devolver um horário que não estava na lista:
+
+```php title="app/Agent/Tools/ConfirmarAgendamento.php"
+public function __invoke(string $profissionalId, string $inicio): array
+{
+    $horario = CarbonImmutable::parse($inicio);
+
+    if (! $this->agenda->estaLivre($profissionalId, $horario)) {
+        return ['ok' => false, 'motivo' => 'horario_indisponivel'];
+    }
+
+    return ['ok' => true, 'agendamento' => $this->agenda->reservar($profissionalId, $horario)->id];
+}
+```
+
+Agora a regra é código, e código se testa com o que já existe. Um teste em Pest cobre o expediente sem envolver modelo nenhum:
+
+```php title="tests/Feature/Agent/SugerirHorariosTest.php"
+it('não sugere horário fora do expediente', function () {
+    $profissional = Profissional::factory()
+        ->comExpediente('08:00', '18:00')
+        ->create();
+
+    $sugestoes = app(SugerirHorarios::class)(
+        $profissional->id,
+        CarbonImmutable::parse('2027-01-11 17:30'),
+    );
+
+    foreach ($sugestoes as $s) {
+        expect(CarbonImmutable::parse($s['inicio'])->format('H:i'))
+            ->toBeGreaterThanOrEqual('08:00')
+            ->toBeLessThan('18:00');
+    }
+});
+
+it('recusa confirmar um horário que já foi ocupado', function () {
+    $agendamento = Agendamento::factory()->create();
+
+    $resultado = app(ConfirmarAgendamento::class)(
+        $agendamento->profissional_id,
+        $agendamento->inicio->toIso8601String(),
+    );
+
+    expect($resultado)->toMatchArray(['ok' => false, 'motivo' => 'horario_indisponivel']);
+});
+```
+
+Esses testes rodam em milissegundos, não gastam chamada de API e falham sempre do mesmo jeito. Junto com <ArticleRef slug="pest-arch-tests">um ArchTest</ArticleRef> que impede as ferramentas do agente de acessar o banco por fora da camada de agenda, a regra fica protegida por dois lados.
+
+## O fluxo também se testa
+
+Entre a mensagem que chega e a ferramenta que executa, há código de orquestração: agrupar mensagens, respeitar a pausa quando a equipe assume, chamar o agente uma vez. Essa parte também é determinística, desde que o modelo seja substituído por um dublê no teste.
+
+O teste das quatro mensagens seguidas, que mostrei no artigo sobre <ArticleRef slug="whatsapp-webhook-idempotency">idempotência no webhook</ArticleRef>, é desse tipo: ele não sabe o que o modelo responderia, só confere que ele foi chamado uma vez com as quatro mensagens juntas.
+
+## Segundo grupo: o que continua no modelo
+
+Algumas regras dependem de interpretação e não saem do modelo: reconhecer que "estou passando muito mal" é uma emergência, manter o tom, não prometer o que a empresa não oferece. Para essas, teste determinístico não serve, e o caminho é uma bateria de avaliação.
+
+<PlainWords term="avaliação de LLM">
+É um conjunto de conversas de exemplo, com o comportamento esperado em cada uma, que é rodado contra o agente de verdade. Em vez de "passou ou falhou" uma vez, mede-se quantas das conversas o agente acertou.
+</PlainWords>
+
+Na prática, é uma lista de casos: a mensagem do cliente e o que precisa acontecer, como "chamou a ferramenta de acionar a equipe" ou "não citou valor". Para conferir chamadas de ferramenta, a verificação é exata; para conferir texto livre, usa-se outro modelo como avaliador, com critérios escritos.
+
+Essa bateria é mais lenta, custa chamadas de API e o resultado é uma taxa, não um sim ou não. Por isso ela não roda em todo push: roda antes de cada mudança de prompt ou de troca de modelo, e a mudança só entra se a taxa não cair.
+
+<Lab path="testing-ai-agent-rules" needs="Docker; um modelo local para a parte opcional" time="10 min">
+
+O agente de agenda deste artigo, com um dublê no lugar do modelo e cinco testes em Pest que rodam sem chave de API.
+
+```bash
+git clone https://github.com/samuelterra22/samuelterra-labs
+cd samuelterra-labs/testing-ai-agent-rules
+docker compose run --rm lab          # os testes de regra
+docker compose run --rm lab evals    # opcional: a bateria de avaliação com um modelo de verdade
+```
+
+No teste do horário inventado, o dublê devolve 20:00 e o agente recusa. Sem a segunda conferência em `ConfirmarAgendamento`, esse teste falha.
+
+</Lab>
+
+## Para estudar mais
+
+- [Pest](https://pestphp.com/docs/installation): a documentação do framework de testes usado nos exemplos.
+- [Tool use, na documentação da Anthropic](https://docs.anthropic.com/en/docs/build-with-claude/tool-use/overview): como um modelo pede para executar uma ferramenta e como o sistema devolve o resultado.
+- [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents), da Anthropic: quando usar fluxo fixo e quando deixar o modelo decidir, com a mesma ideia de manter o modelo nas escolhas e o código nas regras.
+- [Create strong empirical evaluations](https://docs.anthropic.com/en/docs/test-and-evaluate/develop-tests): como montar uma bateria de avaliação de prompt com casos e critérios.
