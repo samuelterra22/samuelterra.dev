@@ -19,7 +19,7 @@ Texto puro: sem markdown, sem negrito, sem emoji, sem travessão longo, sem list
 
 ## Antes de entregar
 
-O post só usa fatos que estão no artigo publicado. Rode as checagens de `docs/writing-checks.md` sem esperar pedido, em especial fecho de efeito, antítese e "não é X, é Y", que são as marcas mais comuns em post. Varie a estrutura entre posts da mesma semana.
+O post só usa fatos que estão no artigo publicado. Rode as checagens de `docs/writing-checks.md` sem esperar pedido, em especial fecho de efeito, antítese e "não é X, é Y", que são as marcas mais comuns em post. Varie a estrutura entre posts da mesma semana. Se o artigo convida a contribuir com um projeto, o post pode trazer o convite numa linha.
 
 ## Entrega
 
