@@ -35,7 +35,7 @@ Para documentação, base de conhecimento e atendimento, RAG funciona bem. A per
 
 O Claude Code trabalha com ferramentas, não com um índice. Ele lista pastas, busca padrões de texto no projeto (o equivalente a um `grep`), abre os arquivos que parecem relevantes e lê o que precisa. Se a primeira busca não resolve, ele refina e busca de novo.
 
-A equipe da Anthropic contou publicamente que testou o caminho do índice vetorial nas primeiras versões e ficou com a busca feita pelo próprio agente, chamada de busca agêntica, porque ela se saiu melhor no código. Faz sentido pelo tipo de pergunta: "onde essa função é chamada?" tem uma resposta exata, e uma busca por texto acha todas as ocorrências, enquanto uma busca por semelhança devolve trechos parecidos.
+Boris Cherny, que lidera o Claude Code na Anthropic, contou publicamente que as primeiras versões usavam RAG com um banco vetorial local e que a busca feita pelo próprio agente, chamada de busca agêntica, se saiu melhor no código. Faz sentido pelo tipo de pergunta: "onde essa função é chamada?" tem uma resposta exata, e uma busca por texto acha todas as ocorrências, enquanto uma busca por semelhança devolve trechos parecidos.
 
 Há ainda duas vantagens práticas. Não existe índice para ficar desatualizado: o agente sempre lê o arquivo como está agora, inclusive o que ele mesmo acabou de alterar. E nada do código precisa sair da máquina para ser indexado num serviço à parte.
 
@@ -55,11 +55,12 @@ Se o agente procura como uma pessoa, o que ajuda uma pessoa a se achar no projet
 
 A busca por texto tem um limite claro: ela acha o que tem as palavras certas. Se o conhecimento está em documentos longos, escritos com outro vocabulário, como atas de reunião ou especificações antigas, o agente pode não saber o que procurar.
 
-Nesses casos, faz sentido dar ao agente uma ferramenta de busca semântica sobre esses documentos, por exemplo por um servidor MCP. O código continua sendo lido com busca direta; o conhecimento solto ganha um índice. Cada fonte com a técnica que combina com ela.
+Nesses casos, faz sentido dar ao agente uma ferramenta de busca semântica sobre esses documentos, por exemplo por um servidor MCP. O código continua sendo lido com busca direta; o conhecimento solto ganha um índice.
 
 ## Para estudar mais
 
 - [Claude Code: visão geral](https://docs.anthropic.com/en/docs/claude-code/overview): as ferramentas que o agente usa para ler e alterar o projeto.
 - [Claude Code: boas práticas](https://www.anthropic.com/engineering/claude-code-best-practices): o texto da Anthropic sobre CLAUDE.md e sobre como orientar a exploração do código.
+- [Boris Cherny sobre a troca do RAG pela busca agêntica](https://x.com/bcherny/status/2017824286489383315): o relato de quem lidera o Claude Code, com os motivos da mudança.
 - [Retrieval-Augmented Generation, o artigo original](https://arxiv.org/abs/2005.11401), de Lewis e colegas (2020): de onde vem a técnica e o problema que ela resolve.
 - [Model Context Protocol](https://modelcontextprotocol.io/): a especificação do padrão usado para ligar fontes de dados a agentes.

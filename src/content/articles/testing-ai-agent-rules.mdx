@@ -92,7 +92,7 @@ Esses testes rodam em milissegundos, não gastam chamada de API e falham sempre 
 
 Entre a mensagem que chega e a ferramenta que executa, há código de orquestração: agrupar mensagens, respeitar a pausa quando a equipe assume, chamar o agente uma vez. Essa parte também é determinística, desde que o modelo seja substituído por um dublê no teste.
 
-O teste das quatro mensagens seguidas, que mostrei no artigo sobre <ArticleRef slug="whatsapp-webhook-idempotency">idempotência no webhook</ArticleRef>, é desse tipo: ele não sabe o que o modelo responderia, só confere que ele foi chamado uma vez com as quatro mensagens juntas.
+O cenário das quatro mensagens seguidas, do artigo sobre <ArticleRef slug="whatsapp-webhook-idempotency">idempotência no webhook</ArticleRef>, se testa assim: o teste não sabe o que o modelo responderia, só confere que ele foi chamado uma vez com as quatro mensagens juntas.
 
 ## Segundo grupo: o que continua no modelo
 

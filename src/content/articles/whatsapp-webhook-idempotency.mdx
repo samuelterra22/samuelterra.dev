@@ -23,11 +23,11 @@ O primeiro é o reenvio. Quem entrega a mensagem para o seu sistema é um webhoo
 
 O segundo é o jeito de escrever. No WhatsApp ninguém manda um parágrafo: a pessoa escreve "oi", depois "queria marcar", depois "pra semana que vem", depois "de manhã". São quatro eventos legítimos, cada um com o seu ID, e um agente que responde a cada um deles gera quatro respostas, todas incompletas.
 
-Tratar os dois com a mesma ferramenta não funciona. O reenvio precisa ser descartado; as mensagens picadas precisam ser juntadas.
+Por isso cada um pede uma defesa própria: o reenvio é descartado na entrada, e as mensagens picadas são juntadas antes de chegar ao agente.
 
 ## Primeira defesa: idempotência na entrada
 
-Toda mensagem do WhatsApp chega com um identificador único, o `wamid` na API oficial da Meta. A regra é simples: antes de fazer qualquer coisa, registre esse ID; se ele já estava registrado, responda 200 ao provedor e pare.
+Toda mensagem do WhatsApp chega com um identificador único, o `wamid` na API oficial da Meta. Antes de fazer qualquer coisa, o sistema registra esse ID; se ele já estava registrado, responda 200 ao provedor e pare.
 
 <PlainWords term="idempotência">
 É a garantia de que repetir a mesma operação dá o mesmo resultado que fazê-la uma vez. Aqui, receber a mesma mensagem duas vezes tem o mesmo efeito que recebê-la uma.
@@ -94,7 +94,7 @@ Com isso, cada mensagem nova empurra a janela de 8 segundos para frente. A pesso
 
 ## Quanto esperar
 
-Oito segundos é o número que uso hoje, e ele é um meio-termo. Com 3 segundos, quem digita devagar recebe resposta pela metade. Com 20 segundos, quem manda uma pergunta só fica esperando à toa e acha que o atendimento travou.
+No exemplo, a janela é de oito segundos, o mesmo valor usado no artigo sobre n8n, e ele é um meio-termo. Com 3 segundos, quem digita devagar recebe resposta pela metade. Com 20 segundos, quem manda uma pergunta só fica esperando à toa e acha que o atendimento travou.
 
 O valor certo depende do público, e por isso ele fica em configuração, não fixo no código. Um atendimento de agendamento, em que as pessoas escrevem frases curtas e seguidas, aceita uma janela maior do que um suporte técnico, em que a pessoa costuma colar um texto inteiro de uma vez.
 
@@ -102,9 +102,9 @@ Um recurso que ajuda a percepção é mostrar "digitando" assim que a primeira m
 
 ## O que muda para o agente
 
-Juntar as mensagens também melhora a resposta, não só a quantidade de respostas. O modelo de linguagem recebe "oi / queria marcar / pra semana que vem / de manhã" como um pedido só, e pode responder com horários de manhã na semana seguinte, em vez de responder "oi" com um cumprimento e depois se perder.
+Juntar as mensagens também melhora o conteúdo da resposta. O modelo de linguagem recebe "oi / queria marcar / pra semana que vem / de manhã" como um pedido só, e pode responder com horários de manhã na semana seguinte, em vez de responder "oi" com um cumprimento e depois se perder.
 
-Na prática, eu mando as mensagens pendentes como uma única mensagem do usuário, com quebras de linha entre elas. Separar em várias mensagens do usuário confunde alguns modelos, que tentam responder a cada uma.
+O caminho mais simples é mandar as mensagens pendentes ao modelo como uma única mensagem do usuário, com quebras de linha entre elas, para que ele trate tudo como um pedido só.
 
 <Lab path="whatsapp-webhook-idempotency" needs="Docker" time="5 min">
 
@@ -123,6 +123,6 @@ As versões mandam 5, 4, 4 e 1 resposta. Com `JANELA=1` as respostas voltam a sa
 ## Para estudar mais
 
 - [Webhooks da WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api/webhooks): o formato dos eventos e as regras de entrega e reenvio do lado da Meta.
-- [Implementing Stripe-like Idempotency Keys in Postgres](https://brandur.org/idempotency-keys), de Brandur Leach: o texto mais completo que conheço sobre idempotência em APIs, com o banco como garantia.
+- [Implementing Stripe-like Idempotency Keys in Postgres](https://brandur.org/idempotency-keys), de Brandur Leach: um estudo detalhado de idempotência em APIs, com o banco como garantia.
 - [Filas no Laravel](https://laravel.com/docs/queues): `dispatch`, `delay` e as configurações de tentativa, base da janela de agrupamento.
 - [Comandos de lista do Redis](https://redis.io/docs/latest/develop/data-types/lists/): `RPUSH`, `LRANGE` e como combinar leitura e remoção sem perder mensagem.
