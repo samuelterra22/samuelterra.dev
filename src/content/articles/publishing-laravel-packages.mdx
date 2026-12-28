@@ -11,11 +11,13 @@ draft: false
 import PlainWords from '@components/PlainWords.astro';
 import ArticleRef from '@components/ArticleRef.astro';
 
-**Em uma frase.** Publicar um pacote Laravel por trimestre só é sustentável porque todos saem do mesmo molde: `spatie/laravel-package-tools`, Pest com ArchTests, PHPStan, uma matriz de versões no GitHub Actions e release com tag automática.
+**Em uma frase.** Publicar um pacote Laravel por trimestre só é sustentável porque os pacotes saem do mesmo molde: `spatie/laravel-package-tools`, Pest com ArchTests, PHPStan, uma matriz de versões no GitHub Actions e release com tag automática.
 
 ## Os pacotes e o ritmo
 
-Hoje mantenho no Packagist, sob o vendor `samuelterra22`, quatro pacotes: `laravel-evolution-client`, para integrar com a Evolution API do WhatsApp; `laravel-report-generator`, para gerar relatórios; `laravel-telegram-notifications`, para mandar notificações e logs pelo Telegram; e `filament-pwa`, que transforma um painel Filament em aplicativo instalável. O `volpa-mail-laravel` segue o mesmo desenho.
+Hoje mantenho no Packagist, sob o vendor `samuelterra22`, quatro pacotes: [`laravel-evolution-client`](/projects/laravel-evolution-client), para integrar com a Evolution API do WhatsApp; [`laravel-report-generator`](/projects/laravel-report-generator), para gerar relatórios; [`laravel-telegram-notifications`](/projects/laravel-telegram-notifications), para mandar notificações e logs pelo Telegram; e [`filament-pwa`](/projects/filament-pwa), que transforma um painel Filament em aplicativo instalável. O [`volpa-mail-laravel`](https://github.com/samuelterra22/volpa-mail-laravel) segue o mesmo desenho.
+
+O `laravel-evolution-client` é o mais antigo e ainda não tem o molde completo: falta o ArchTest e o PHPStan, e o estilo é corrigido pelo PHP CS Fixer em vez do Pint. O resto deste artigo descreve os outros.
 
 O cliente da Evolution API conversa com o mesmo tipo de integração de WhatsApp do artigo sobre <ArticleRef slug="whatsapp-webhook-idempotency">a resposta duplicada no webhook</ArticleRef>. O de Telegram cobre notificações e logs de erro, e o Telegram é o canal em que chegam os alertas dos meus sistemas.
 
@@ -54,7 +56,7 @@ Os testes rodam com Pest em cima do Orchestra Testbench, que sobe uma aplicaçã
 É uma ferramenta que cria uma aplicação Laravel de mentira durante os testes. Assim o pacote é testado como se estivesse instalado num projeto real, sem precisar de um projeto real.
 </PlainWords>
 
-Além dos testes de comportamento, cada pacote tem um `tests/ArchTest.php`. É o teste que falha quando o código quebra uma regra de organização, mesmo que tudo funcione. No pacote de Telegram, ele confere isto:
+Além dos testes de comportamento, cada pacote do molde tem um `tests/ArchTest.php`. É o teste que falha quando o código quebra uma regra de organização, mesmo que tudo funcione. No pacote de Telegram, ele confere isto:
 
 ```php title="tests/ArchTest.php"
 arch('it will not use debugging functions')
@@ -109,6 +111,19 @@ No mesmo pacote, a combinação mais recente roda com cobertura e falha abaixo d
 A publicação é a parte que mais tirei da minha mão. A esteira de release só roda quando a de testes termina com sucesso na `main`, calcula a próxima versão a partir das mensagens de commit, cria a tag e a release no GitHub. O Packagist lê a tag e a versão nova aparece para quem instala.
 
 Isso só funciona com commits no padrão conventional commits: `fix:` gera uma versão de correção, `feat:` uma versão menor. Uma esteira separada atualiza o `CHANGELOG.md` a partir das releases, e o Dependabot mantém as actions atualizadas, com merge automático das atualizações menores e de correção.
+
+## Como contribuir
+
+Os quatro pacotes aceitam contribuição. Cada repositório tem um `CONTRIBUTING.md` com o que é preciso para subir o projeto, os comandos que a esteira roda e o padrão de commit, e formulários prontos para relatar um erro ou propor uma funcionalidade.
+
+| Pacote | Repositório | Packagist |
+| --- | --- | --- |
+| laravel-evolution-client | [GitHub](https://github.com/samuelterra22/laravel-evolution-client) | [Packagist](https://packagist.org/packages/samuelterra22/laravel-evolution-client) |
+| laravel-report-generator | [GitHub](https://github.com/samuelterra22/laravel-report-generator) | [Packagist](https://packagist.org/packages/samuelterra22/laravel-report-generator) |
+| laravel-telegram-notifications | [GitHub](https://github.com/samuelterra22/laravel-telegram-notifications) | [Packagist](https://packagist.org/packages/samuelterra22/laravel-telegram-notifications) |
+| filament-pwa | [GitHub](https://github.com/samuelterra22/filament-pwa) | [Packagist](https://packagist.org/packages/samuelterra22/filament-pwa) |
+
+O molde descrito aqui ajuda quem contribui pela primeira vez: o pull request recebe o resultado da matriz de versões, da análise estática e do estilo em poucos minutos, antes de qualquer revisão. Um erro na sua versão de Laravel, um teste que falta ou um trecho do README que não ficou claro já são boas primeiras contribuições.
 
 ## Para estudar mais
 

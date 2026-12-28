@@ -54,3 +54,7 @@ A esteira barra o pull request que tiver commit fora dessa regra (`scripts/check
 ## 6. Lote novo começa por perguntas
 
 Antes de escrever um lote, o agente manda de três a quatro perguntas por artigo: o que aconteceu, que número existe, o que deu errado, o que pode ser citado. O texto sai das respostas. Artigo sem resposta fica para o lote seguinte.
+
+## 7. Projeto citado tem link
+
+Todo projeto ou pacote de Samuel citado num texto leva link na primeira menção: a página do projeto no site, quando existe, e o GitHub e o Packagist, quando houver. Se o repositório tem `CONTRIBUTING.md`, o texto convida a contribuir e aponta para ele, e a página do projeto no site também. Antes de afirmar que "todos os pacotes" têm alguma coisa, confira repositório por repositório.
