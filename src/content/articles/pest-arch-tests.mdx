@@ -16,7 +16,7 @@ import Lab from '@components/Lab.astro';
 
 ## Regra escrita não segura arquitetura
 
-No artigo sobre <ArticleRef slug="publishing-laravel-packages">a estrutura dos meus pacotes Laravel</ArticleRef>, mostrei que todos têm um arquivo `tests/ArchTest.php`. Ele existe porque aprendi a não confiar em convenção que depende de memória, inclusive a minha.
+No artigo sobre <ArticleRef slug="publishing-laravel-packages">a estrutura dos meus pacotes Laravel</ArticleRef>, mostrei que todos têm um arquivo `tests/ArchTest.php`. Ele existe porque convenção que depende de memória acaba esquecida.
 
 A erosão é sempre pequena. Um controller que faz uma consulta direto "só dessa vez", uma classe sem `declare(strict_types=1)`, um DTO que ganha um setter para resolver um caso. Nenhuma dessas mudanças quebra teste de comportamento, e é por isso que elas passam.
 
@@ -57,7 +57,7 @@ arch('strict types em todo o pacote')
 
 Cada linha responde a uma decisão. Os DTOs são `final` e `readonly` porque representam a resposta de uma API externa: ninguém deve estender nem alterar depois de criado. As exceções estendem `RuntimeException` para que quem usa o pacote possa capturar todas de uma vez.
 
-O pacote de Telegram acrescenta uma regra que gosto de ter em todo projeto com contratos: tudo dentro de `Contracts` precisa ser interface. Sem ela, mais cedo ou mais tarde aparece uma classe abstrata ou concreta ali, e a pasta deixa de dizer o que promete.
+O pacote de Telegram acrescenta uma regra útil em qualquer projeto com contratos: tudo dentro de `Contracts` precisa ser interface. Sem ela, mais cedo ou mais tarde aparece uma classe abstrata ou concreta ali, e a pasta deixa de dizer o que promete.
 
 ## Em aplicação, as camadas
 
@@ -81,7 +81,7 @@ arch('jobs implementam ShouldQueue')
 
 A segunda regra é a que mais rende. Uma ação que recebe `Request` só pode ser chamada de um controller; uma ação que recebe dados tipados pode ser chamada de um controller, de um job, de um comando e de um teste. O teste de arquitetura garante que ela continue assim.
 
-O Pest também traz conjuntos prontos, os presets, como `arch()->preset()->laravel()` e `arch()->preset()->security()`. O de segurança, por exemplo, barra funções como `eval` e `md5`. São um bom ponto de partida, mas eu prefiro escrever as regras do projeto à mão: cada uma vira documentação do que foi decidido.
+O Pest também traz conjuntos prontos, os presets, como `arch()->preset()->laravel()` e `arch()->preset()->security()`. O de segurança, por exemplo, barra funções como `eval` e `md5`. São um bom ponto de partida. As regras escritas à mão, específicas do projeto, têm outra vantagem: cada uma registra uma decisão.
 
 ## Quando a regra precisa de exceção
 

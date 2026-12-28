@@ -17,9 +17,9 @@ import ArticleRef from '@components/ArticleRef.astro';
 
 Hoje mantenho no Packagist, sob o vendor `samuelterra22`, quatro pacotes: `laravel-evolution-client`, para integrar com a Evolution API do WhatsApp; `laravel-report-generator`, para gerar relatórios; `laravel-telegram-notifications`, para mandar notificações e logs pelo Telegram; e `filament-pwa`, que transforma um painel Filament em aplicativo instalável. O `volpa-mail-laravel` segue o mesmo desenho.
 
-Quase todos nasceram de um problema de projeto. O cliente da Evolution API veio dos atendimentos no WhatsApp, os mesmos em que tratei <ArticleRef slug="whatsapp-webhook-idempotency">a resposta duplicada no webhook</ArticleRef>. O de Telegram cobre notificações e logs de erro, e o Telegram é o canal em que chegam os alertas dos meus sistemas.
+O cliente da Evolution API conversa com o mesmo tipo de integração de WhatsApp do artigo sobre <ArticleRef slug="whatsapp-webhook-idempotency">a resposta duplicada no webhook</ArticleRef>. O de Telegram cobre notificações e logs de erro, e o Telegram é o canal em que chegam os alertas dos meus sistemas.
 
-O ritmo de um por trimestre não vem de disciplina. Vem de não decidir de novo, a cada pacote, como organizar pasta, testes, análise estática e publicação.
+O ritmo de um por trimestre se sustenta porque, a cada pacote, pasta, testes, análise estática e publicação já estão decididos.
 
 ## O esqueleto
 
@@ -74,13 +74,13 @@ arch('exceptions extend base exception')
     ->toExtend(Exception::class);
 ```
 
-A primeira regra sozinha já paga o arquivo: um `dd()` esquecido num pacote publicado derruba a requisição de quem instalou. As outras mantêm o pacote coerente quando eu volto a ele meses depois e já não lembro das convenções.
+A primeira regra sozinha já paga o arquivo: um `dd()` esquecido num pacote publicado derruba a requisição de quem instalou. As outras mantêm o pacote coerente quando ele volta a ser alterado meses depois.
 
 ## Análise estática e estilo
 
 O PHPStan, com a extensão Larastan, roda em todo push. Nos pacotes mais antigos uso o nível 5; no `volpa-mail-laravel`, que nasceu depois, subi para o nível 8, que exige tipos em quase tudo.
 
-O estilo fica com o Laravel Pint, numa esteira que corrige e faz o commit sozinha. Discussão sobre espaço e vírgula não acontece em revisão de código porque a máquina já resolveu.
+O estilo fica com o Laravel Pint, numa esteira que corrige e faz o commit sozinha. Assim, espaço e vírgula deixam de ser assunto de revisão de código.
 
 ## A matriz de versões
 

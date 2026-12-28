@@ -173,6 +173,8 @@ const marks = [
 // Estruturas que quase sempre denunciam máquina, mas têm usos legítimos: avisam, não barram.
 const tells = [
   [/\bnão é [^.;:!?\n]{1,60}, é /i, '"não é X, é Y"'],
+  [/\bnão é [^.;:!?\n]{1,60},? e sim /i, '"não é X, e sim Y"'],
+  [/\bnão vem d[eoa]s? [^.\n]{1,50}\. Vem d/i, '"não vem de X. Vem de Y"'],
   [/\bnão precisa de [^.\n]{1,40}\. Precisa de/i, '"não precisa de X. Precisa de Y"'],
   [/\b(O resultado|O segredo|O problema)\?/, 'dois-pontos ou pergunta de revelação'],
 ];

@@ -17,7 +17,7 @@ import ArticleRef from '@components/ArticleRef.astro';
 
 A primeira versão deste site tinha uma lista de qualidade no CLAUDE.md: um único `h1` por página, título e descrição únicos, contraste de 4,5:1, Lighthouse acima de 95. Uma lista assim depende de alguém lembrar dela em toda mudança, e num site em que boa parte do texto é escrita com ajuda de um agente de código, esse alguém nem sempre lembra.
 
-A ideia é a mesma dos <ArticleRef slug="pest-arch-tests">ArchTests no Pest</ArticleRef>: a regra que importa vira teste, e o teste roda no pull request. A diferença é o alvo. Aqui o que se confere não é o código-fonte, e sim o HTML que vai para o ar.
+A ideia é a mesma dos <ArticleRef slug="pest-arch-tests">ArchTests no Pest</ArticleRef>: a regra que importa vira teste, e o teste roda no pull request. A diferença é o alvo: aqui o que se confere é o HTML que vai para o ar.
 
 ## As quatro etapas
 
@@ -55,7 +55,7 @@ else if (descriptions.has(desc)) err(where, `description repetida de ${descripti
 
 Além disso, toda imagem precisa de `alt` e de `width` e `height`, para não mexer o layout enquanto carrega; nenhum link interno pode apontar para página inexistente; toda página indexável precisa estar no sitemap; e o `robots.txt` precisa apontar para ele sem bloquear o site.
 
-Há limites de peso por tipo de arquivo, como 250 KB para PNG e 120 KB para fonte. E há regras de texto: nenhum artigo publicado pode ter travessão, aspas curvas ou emoji, marcas comuns de texto gerado por máquina, e todo artigo precisa ter as seções fixas do formato e pelo menos um link, no corpo, para outro artigo do site.
+Há limites de peso por tipo de arquivo, como 250 KB para PNG e 120 KB para fonte. E há regras de texto: nenhum artigo publicado pode ter travessão, aspas curvas ou emoji, marcas comuns de texto gerado por máquina, e todo artigo precisa ter a frase-resumo, as referências e pelo menos um link, no corpo, para outro artigo do site.
 
 ## O Lighthouse no celular
 
@@ -78,7 +78,7 @@ O Lighthouse já pegou um problema que eu não teria visto: a capa do primeiro c
 
 Algumas coisas nenhum script confere bem: se o texto soa como uma pessoa, se o título tem a palavra que alguém buscaria, se a página está boa de ler no celular nos dois temas. Para isso existe um modelo de pull request com um checklist curto, que quem sobe a mudança marca.
 
-O passo que fecha o ciclo é uma regra no GitHub que exige o check verde para fazer merge na branch principal. Sem ela, o gate é uma recomendação; com ela, passa a ser o único caminho para o ar.
+O passo que fecha o ciclo é uma regra de proteção da branch principal no GitHub, que só aceita merge com o check verde. Sem essa regra, o gate depende de alguém olhar o resultado antes de fazer o merge.
 
 ## Para estudar mais
 

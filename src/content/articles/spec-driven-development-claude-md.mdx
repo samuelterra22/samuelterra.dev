@@ -48,13 +48,13 @@ Especificação boa não garante código bom. O que garante é ter, no próprio 
 
 A primeira camada são os testes de comportamento, escritos a partir dos critérios de aceite. A segunda são as regras de arquitetura: com <ArticleRef slug="pest-arch-tests">ArchTests no Pest</ArticleRef>, convenções como "controller não fala com o banco" e "DTO é imutável" deixam de depender de o agente lembrar delas. A terceira é a esteira de integração contínua, que roda tudo isso de novo a cada pull request, fora da máquina de quem escreveu.
 
-Com essas três camadas, a revisão humana muda de natureza. Em vez de conferir linha por linha, eu confiro se as decisões da especificação viraram testes e se os testes fazem sentido.
+Com essas três camadas, a revisão humana muda de natureza. Em vez de conferir linha por linha, a revisão confere se as decisões da especificação viraram testes e se os testes fazem sentido.
 
 ## Onde o método não compensa
 
 SDD tem custo alto na frente. Para uma correção pequena, um script ou um protótipo que vai ser jogado fora, escrever especificação é desperdício, e um pedido direto ao agente resolve.
 
-O ponto de virada, para mim, é quando o trabalho tem regra de negócio que alguém vai cobrar ou vai durar mais de algumas semanas. A partir daí, o tempo gasto decidindo por escrito volta em retrabalho evitado.
+Um critério prático é o trabalho ter regra de negócio que alguém vai cobrar, ou durar mais de algumas semanas. A partir daí, o tempo gasto decidindo por escrito volta em retrabalho evitado.
 
 ## Para estudar mais
 
